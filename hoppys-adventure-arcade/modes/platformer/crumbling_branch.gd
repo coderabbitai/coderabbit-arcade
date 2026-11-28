@@ -22,8 +22,11 @@ func _show(clip: String) -> void:
 	visual.position = Vector2(-width/2,0)
 	visual.scale = Vector2(width,48)/visual.texture.get_size()
 
-func tick(dt: float, player: CharacterBody2D) -> void:
-	var on_top := absf(player.position.x-position.x) < width/2+15 and absf(player.position.y-position.y) < 6 and player.is_on_floor()
+func tick(dt: float, players: Array[CharacterBody2D]) -> void:
+	var on_top := false
+	for player in players:
+		if player.hp <= 0: continue
+		on_top = on_top or absf(player.position.x-position.x) < width/2+15 and absf(player.position.y-position.y) < 6 and player.is_on_floor()
 	if state == "intact":
 		if on_top:
 			state = "warning"
@@ -44,7 +47,10 @@ func tick(dt: float, player: CharacterBody2D) -> void:
 			visual.position.y = minf(95,clock*140)
 			visual.modulate.a = maxf(0,1-clock*2)
 			# Never rematerialize into Hoppy's body.
-			var occupied := absf(player.position.x-position.x) < width/2+20 and player.position.y > position.y-10 and player.position.y < position.y+80
+			var occupied := false
+			for player in players:
+				if player.hp <= 0: continue
+				occupied = occupied or absf(player.position.x-position.x) < width/2+20 and player.position.y > position.y-10 and player.position.y < position.y+80
 			if clock >= 3.5 and not occupied:
 				state = "intact"
 				clock = 0

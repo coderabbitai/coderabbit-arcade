@@ -2,7 +2,7 @@ extends Node
 ## Which controller the player is using, what its buttons are called, and what happens when it
 ## disconnects.
 ##
-## Every pad binding answers every controller (device -1), so any pad on the table can play. The
+## In solo play every pad binding answers every controller (device -1), so any pad on the table can play. The
 ## pad that last sent input is player one: prompts name its buttons ("Cross", "A" or "B" for the
 ## same bottom button). If that pad disconnects during a game, the game pauses through its own
 ## pause menu and a banner asks for it back; the game resumes when the pad reconnects. Start on
@@ -55,7 +55,7 @@ func use_hardware(hardware: RefCounted) -> void:
 	roster.role_restored.connect(_on_role_restored)
 	_set_paused_for_controller(false)
 	roster.refresh()
-	_update_family()
+	update_family()
 
 
 ## The label of an action's first pad binding for the current controller, or "" without one.
@@ -86,6 +86,7 @@ func _input(event: InputEvent) -> void:
 ## Lets a pad's press make it player one. _input calls this; so does the how-to-play card, which
 ## swallows input before this autoload would see it.
 func observe(event: InputEvent) -> void:
+	if LocalParty.size > 0: return
 	var device := _gameplay_device(event)
 	if device < 0 or roster.role_of(device) == PLAYER:
 		return
@@ -119,12 +120,12 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 
 
 func _on_role_assigned(_role: StringName, _device: int) -> void:
-	_update_family()
+	update_family()
 
 
 func _on_role_lost(_role: StringName, _device: int) -> void:
-	_update_family()
-	if not _in_gameplay():
+	update_family()
+	if LocalParty.size > 0 or not _in_gameplay():
 		roster.release(PLAYER)
 	else:
 		# Connection callbacks can arrive while Input is dispatching; pause once it is idle.
@@ -132,13 +133,13 @@ func _on_role_lost(_role: StringName, _device: int) -> void:
 
 
 func _on_role_restored(_role: StringName, _device: int) -> void:
-	_update_family()
+	update_family()
 	_resume_for_controller.call_deferred()
 
 
 func _pause_for_controller() -> void:
 	# A game already paused by its player stays paused, and a reconnect won't resume it.
-	if roster.is_waiting(PLAYER) and _in_gameplay() and not get_tree().paused:
+	if LocalParty.size == 0 and roster.is_waiting(PLAYER) and _in_gameplay() and not get_tree().paused:
 		_toggle_pause()
 		_set_paused_for_controller(get_tree().paused)
 
@@ -154,9 +155,13 @@ func _set_paused_for_controller(value: bool) -> void:
 	banner.visible = value
 
 
-func _update_family() -> void:
+func update_family() -> void:
 	var device: int = roster.device_for(PLAYER)
 	var current: String = roster.family(device) if device >= 0 else ""
+	var party := get_node_or_null("/root/LocalParty")
+	if party and party.size > 0:
+		var host: int = party.roster.device_for(PLAYER)
+		if host >= 0: current = party.roster.family(host)
 	if current != family:
 		family = current
 		family_changed.emit(family)

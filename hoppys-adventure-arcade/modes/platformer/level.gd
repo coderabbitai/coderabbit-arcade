@@ -33,6 +33,8 @@ var approach_objective := ""
 var fight_objective := ""
 var level_track: AudioStream
 var boss_track: AudioStream
+var foes: Array[Node2D] = []
+var team := preload("res://app/arcade_team.gd").new()
 var player: CharacterBody2D
 var camera: Camera2D
 var score := 0
@@ -69,7 +71,6 @@ var projectiles: Node2D
 var intro_banner: PanelContainer
 var banner_style: StyleBoxFlat
 var banner_title: Label
-var previous_feet := Vector2.ZERO
 var music_fade: Tween
 var celebration_hop: Tween
 var knockout: Control
@@ -99,15 +100,19 @@ func _sign(title: String, subtitle: String, pos: Vector2) -> void:
 func _physics_process(dt: float) -> void:
 	if finished or get_tree().paused: return
 	elapsed += dt
-	if encounter == "approach" and player.position.x >= 4300 and player.is_on_floor():
+	var front := team.front()
+	if team.members.size() > 1:
+		_follow_team(front)
+	if encounter == "approach" and front.position.x >= 4300 and front.is_on_floor():
 		_start_encounter()
 	if encounter == "intro":
 		intro_remaining -= dt
 		if intro_remaining <= 0:
 			encounter = "fight"
 			intro_banner.hide()
-			player.set_physics_process(true)
-			player.input_lock = 0.15
+			for actor in team.members:
+				actor.set_physics_process(true)
+				actor.input_lock = 0.15
 			boss.active = true
 			_update_hud()
 	for car in cars:
@@ -116,32 +121,38 @@ func _physics_process(dt: float) -> void:
 		var item: Dictionary = pickups[i]
 		var area: Area2D = item.node
 		area.position.y = item.origin.y + sin(elapsed * 3 + item.origin.x) * 5
-		if area.overlaps_body(player):
+		for collector in team.members:
+			if collector.hp <= 0 or not area.overlaps_body(collector): continue
 			match item.kind:
 				"commit_token": score += 25
-				"coffee": player.heal(1)
-				"full_review": player.heal(3)
-				"approve_shield": player.shield = true
-				"lgtm_boost": player.boost = 5
+				"coffee": collector.heal(1)
+				"full_review": collector.heal(3)
+				"approve_shield": collector.shield = true
+				"lgtm_boost": collector.boost = 5
 				"auto_fix":
 					for enemy in get_children():
-						if enemy is Enemy and enemy != boss and enemy.position.distance_to(player.position) < 350:
+						if enemy is Enemy and enemy != boss and enemy.position.distance_to(collector.position) < 350:
 							enemy.hp = 1
 							enemy.take_hit()
 			pickups.remove_at(i)
 			area.queue_free()
 			AudioService.play_ui(1)
 			_update_hud()
+			break
 	for hazard in hazards:
 		if hazard.kind == "conflict_zone":
 			hazard.node.position.x = hazard.origin.x + sin(elapsed) * 115
-		if hazard.node.overlaps_body(player): player.damage(hazard.node.position.x)
-	var landed_on_exit := absf(player.position.x - 5090) < 49 and previous_feet.y < EXIT_TOP - 0.5 and player.position.y >= EXIT_TOP - 0.5 and player.position.y <= EXIT_TOP + 14 and player.position.y > previous_feet.y
-	var swiped_exit: bool = absf(player.position.x - 5090) < 85 and player.position.y > 510 and player.attack_time > 0
-	previous_feet = player.position
-	if boss_down and (landed_on_exit or swiped_exit):
-		exit_sprite.play("exit_complete")
-		_finish(true)
+		for actor in team.members:
+			if hazard.node.overlaps_body(actor): actor.damage(hazard.node.position.x)
+	for actor in team.members:
+		if actor.hp <= 0: continue
+		var landed_on_exit: bool = absf(actor.position.x - 5090) < 49 and actor.previous_feet.y < EXIT_TOP - 0.5 and actor.position.y >= EXIT_TOP - 0.5 and actor.position.y <= EXIT_TOP + 14 and actor.position.y > actor.previous_feet.y
+		var swiped_exit: bool = absf(actor.position.x - 5090) < 85 and actor.position.y > 510 and actor.attack_time > 0
+		actor.previous_feet = actor.position
+		if boss_down and (landed_on_exit or swiped_exit):
+			exit_sprite.play("exit_complete")
+			_finish(true)
+			break
 	if is_instance_valid(boss) and not boss_down and encounter in ["intro", "fight"]:
 		boss_label.text = boss_title + "   " + "●".repeat(boss.hp) + "○".repeat(boss_max_hp - boss.hp) + "\n" + boss.attack_name
 	else: boss_label.text = ""
@@ -239,6 +250,7 @@ func _go(route: String) -> void:
 	stage_clear.stop()
 	AppRouter.go(route)
 func _update_hud() -> void:
+	team.update_health()
 	for i in hearts.size():
 		hearts[i].texture = HEART_FULL if i < player.hp else HEART_EMPTY
 	score_label.text = level_title.to_upper() + "   /   %06d" % score
@@ -254,9 +266,10 @@ func _pause() -> void:
 func is_player_paused() -> bool:
 	return get_tree().paused and pause_menu.is_open() and not finished
 func _resume() -> void:
-	player.input_lock = 0.15
-	player.buffer = 0
-	player.attack_time = 0
+	for actor in team.members:
+		actor.input_lock = 0.15
+		actor.buffer = 0
+		actor.attack_time = 0
 	get_tree().paused = false
 	pause_menu.close()
 func _finish(won: bool) -> void:
@@ -376,11 +389,17 @@ func _build_arena() -> void:
 func _start_encounter() -> void:
 	encounter = "intro"
 	intro_remaining = 1.8
-	player.velocity = Vector2.ZERO
-	player.attack_time = 0
-	player.buffer = 0
-	player.set_physics_process(false)
-	player.sprite.play("idle")
+	for actor in team.members:
+		if team.members.size() > 1 and (actor.position.x < 4210 or actor.hp <= 0):
+			actor.position = Vector2(4250 + actor.seat * 45, 590)
+			actor.dead = false
+			actor.hp = maxi(1, actor.hp)
+			actor.reset_physics_interpolation()
+		actor.velocity = Vector2.ZERO
+		actor.attack_time = 0
+		actor.buffer = 0
+		actor.set_physics_process(false)
+		actor.sprite.play("idle")
 	arena_gates.show()
 	for gate in arena_gates.get_children(): gate.collision_layer = 1
 	# Detach from Hoppy: a fixed arena view stays fixed during pursuit and jumps.
@@ -496,11 +515,10 @@ func _create_player() -> void:
 
 func _setup_session() -> void:
 	_hud()
-	player.health_changed.connect(_update_hud)
-	player.died.connect(func(): _finish(false))
-	player.jumped.connect(func(): _sound("jump"))
-	player.hurt.connect(func(): _sound("hurt"))
-	player.swiped.connect(func(): AudioService.play_ui(2))
+	add_child(team)
+	_connect_actor(player)
+	team.setup(player, _spawn_teammate, 110)
+
 	_update_hud()
 	# Hold the hub track paused under the level. Pausing the tree (pause menu, how-to-play card) and
 	# unpausing it un-pauses a pausable player, so the hub music came back on top of the level's.
@@ -522,6 +540,7 @@ func _setup_session() -> void:
 		add_child(sound)
 		sfx_players[clip] = sound
 	for child in get_children():
+		if child is Enemy: foes.append(child)
 		if not child is CanvasLayer: child.process_mode = Node.PROCESS_MODE_PAUSABLE
 	# The results pause the tree, so the stage-clear stinger has to keep processing.
 	stage_clear = AudioStreamPlayer.new()
@@ -532,3 +551,52 @@ func _setup_session() -> void:
 	add_child(stage_clear)
 	# Everything above was placed, not moved: start interpolation from those positions.
 	reset_physics_interpolation()
+
+func _connect_actor(actor: CharacterBody2D) -> void:
+	actor.health_changed.connect(_update_hud)
+	actor.died.connect(_player_down.bind(actor))
+	actor.jumped.connect(func(): _sound("jump"))
+	actor.hurt.connect(func(): _sound("hurt"))
+	actor.swiped.connect(func(): AudioService.play_ui(2))
+
+func _spawn_teammate(seat: int) -> CharacterBody2D:
+	var actor := Player.new()
+	actor.process_mode = Node.PROCESS_MODE_PAUSABLE
+	actor.position = player.position
+	if elapsed < 1.0: actor.position.x += seat * 56
+	actor.z_index = player.z_index
+	actor.invulnerable = 1.2
+	add_child(actor)
+	_connect_actor(actor)
+	actor.set_physics_process(not finished and encounter != "intro")
+	return actor
+
+func _player_down(actor: CharacterBody2D) -> void:
+	var survivor := team.front()
+	if survivor.hp <= 0:
+		player = actor
+		_finish(false)
+	elif actor == player:
+		player = survivor
+		if camera.get_parent() != self:
+			camera.reparent(player)
+			camera.position = Vector2(0, -245)
+		_update_hud()
+
+func _follow_team(front: CharacterBody2D) -> void:
+	for enemy in foes:
+		if is_instance_valid(enemy):
+			enemy.player = team.nearest(enemy.position)
+	if encounter not in ["approach", "cleared"]: return
+	var left := front.position.x
+	var span := get_viewport_rect().size.x * 0.78
+	for actor in team.members:
+		if actor.hp <= 0: continue
+		# Catch up at a safe landing if the party stretches beyond the shared screen.
+		if front.position.x - actor.position.x > span and front.is_on_floor():
+			actor.position = front.position
+			actor.velocity = Vector2.ZERO
+			actor.invulnerable = 1.2
+			actor.reset_physics_interpolation()
+		left = minf(left, actor.position.x)
+	camera.position.x = (left + front.position.x) * 0.5 - player.position.x

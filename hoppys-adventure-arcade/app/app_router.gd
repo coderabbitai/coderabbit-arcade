@@ -136,6 +136,7 @@ func go(route: String, reason := "menu") -> bool:
 		if session_log:
 			session_log.route_changed(route, reason)
 		if route == ATTRACT_ROUTE:
+			LocalParty.reset()
 			game_overs = 0
 			how_to_play_seen.clear()
 		if wants_how_to_play(route):
@@ -308,7 +309,7 @@ func _process(delta: float) -> void:
 		return
 	idle_seconds = 0.0
 	var scene := get_tree().current_scene
-	if scene == null or scene.scene_file_path != ROUTES[ATTRACT_ROUTE]:
+	if scene == null or scene.scene_file_path != ROUTES[ATTRACT_ROUTE] or LocalParty.size > 0:
 		go(ATTRACT_ROUTE, "idle")
 
 func smoke_routes() -> void:

@@ -219,6 +219,15 @@ static var pending_intro_mode: StringName = &"full"
 ## Resolved by path rather than $: the arena is a placeholder until the boss scene lands, and a
 ## project without it at all must still load (contract §11.3).
 @onready var boss_encounter: Node = get_node_or_null(NodePath(BOSS_ARENA_PATH))
+var teammates: Array[CharacterBody3D] = []
+var runners: Array[CharacterBody3D]:
+	get:
+		var all: Array[CharacterBody3D] = []
+		if is_instance_valid(player): all.append(player)
+		all.append_array(teammates)
+		return all
+@onready var local_party := get_node("/root/LocalParty")
+
 @onready var player: CharacterBody3D = $Player
 @onready var pursuer: Node3D = $Pursuer
 @onready var camera_rig: Node3D = $CameraRig
@@ -256,6 +265,9 @@ func _ready() -> void:
 			boss_encounter, stage_manager, autopilot, player, pursuer, camera_rig, debug_overlay]:
 		if node != null and node.has_method("setup"):
 			node.setup(self)
+	if player:
+		local_party.changed.connect(_sync_runners)
+		_sync_runners()
 	_connect_signals()
 	_mount_frontend()
 	if autostart:
@@ -308,12 +320,14 @@ func start_run(run_seed := 0) -> void:
 			player, pursuer, camera_rig, turn_rig]:
 		if node != null and node.has_method("reset"):
 			node.reset()
+	for runner in teammates:
+		runner.reset()
 	if spawner != null and spawner.has_method("reset"):
 		spawner.reset(seed)
 	if stage_manager != null and stage_manager.has_method("reset"):
 		stage_manager.reset(seed)
-	if player != null and player.has_method("set_controls_enabled"):
-		player.set_controls_enabled(true)
+	for runner in runners:
+		if runner.has_method("set_controls_enabled"): runner.set_controls_enabled(true)
 	if checkpoint_retry:
 		_restore_checkpoint(checkpoint)
 	_set_state(&"running")
@@ -385,8 +399,8 @@ func resume() -> void:
 	if tree != null:
 		tree.paused = false
 	# Re-sync held input so a key held through the pause menu does not fire on unpause.
-	if player != null and player.has_method("sync_input_state"):
-		player.sync_input_state()
+	for runner in runners:
+		if runner.has_method("sync_input_state"): runner.sync_input_state()
 	paused_changed.emit(false)
 
 ## True while the player has the run paused. The how-to-play card checks this before unpausing.
@@ -632,13 +646,14 @@ func _apply_player_controls(manual: bool) -> void:
 		return
 	var held := stage_manager != null and is_instance_valid(stage_manager) \
 		and &"cinematic_hold" in stage_manager and bool(stage_manager.get(&"cinematic_hold"))
-	player.set_controls_enabled(manual and state == &"running" and not held)
+	for runner in runners:
+		if runner.has_method("set_controls_enabled"): runner.set_controls_enabled(manual and state == &"running" and not held)
 
 # --- run loop ---
 
 func _physics_process(delta: float) -> void:
 	# RunnerGame processes while paused (it owns the pause menu), so the clock is gated by hand.
-	if paused:
+	if paused or (is_inside_tree() and get_tree().paused):
 		return
 	if state == &"running":
 		# The run intro is a cinematic, not run time: the clock and the distance start at GO's
@@ -735,12 +750,12 @@ func _on_score_changed(value: int, value_multiplier: float) -> void:
 func _on_damage_taken(_kind: StringName, _value: int) -> void:
 	if camera_rig != null and is_instance_valid(camera_rig) and camera_rig.has_method("shake"):
 		camera_rig.shake(SHAKE_ON_HIT)
-	if player != null and is_instance_valid(player) and player.has_method("play_hurt"):
-		player.play_hurt()
+	for runner in runners:
+		if runner.has_method("play_hurt"): runner.play_hurt()
 
 func _on_shield_changed(active: bool) -> void:
-	if player != null and is_instance_valid(player) and player.has_method("apply_shield"):
-		player.apply_shield(active)
+	for runner in runners:
+		if runner.has_method("apply_shield"): runner.apply_shield(active)
 
 func _on_power_up_collected(kind: StringName, _duration: float) -> void:
 	_set_aura(kind, true)
@@ -749,8 +764,8 @@ func _on_power_up_expired(kind: StringName) -> void:
 	_set_aura(kind, false)
 
 func _set_aura(kind: StringName, on: bool) -> void:
-	if player != null and is_instance_valid(player) and player.has_method("apply_aura"):
-		player.apply_aura(kind, on)
+	for runner in runners:
+		if runner.has_method("apply_aura"): runner.apply_aura(kind, on)
 
 func _on_hazards_blasted(count: int) -> void:
 	hazards_blasted_total += count
@@ -814,11 +829,9 @@ func _on_caught() -> void:
 	_set_state(&"caught")
 	if autopilot != null and is_instance_valid(autopilot) and autopilot.has_method("set_enabled"):
 		autopilot.set_enabled(false)
-	if player != null and is_instance_valid(player):
-		if player.has_method("set_controls_enabled"):
-			player.set_controls_enabled(false)
-		if player.has_method("play_dead"):
-			player.play_dead()
+	for runner in runners:
+		if runner.has_method("set_controls_enabled"): runner.set_controls_enabled(false)
+		if runner.has_method("play_dead"): runner.play_dead()
 	if speed_controller != null and is_instance_valid(speed_controller) and speed_controller.has_method("begin_stop"):
 		speed_controller.begin_stop(CAUGHT_STOP_SECONDS)
 	if camera_rig != null and is_instance_valid(camera_rig) and camera_rig.has_method("shake"):
@@ -990,3 +1003,29 @@ func _exit_tree() -> void:
 	var tree := get_tree()
 	if tree != null:
 		tree.paused = false
+
+## The formation staggers players along the corridor so four can share three lanes.
+## Each hurtbox and pickup feeds the run's shared health, pursuit and score.
+func _sync_runners() -> void:
+	while teammates.size() + 1 < local_party.size:
+		var runner: CharacterBody3D = load("res://scenes/runner/player/runner_player.tscn").instantiate()
+		runner.seat = teammates.size() + 1
+		runner.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(runner)
+		runner.controls.names = local_party.bindings(runner.seat)
+		runner.setup(self)
+		if runner.has_method("set_controls_enabled"): runner.set_controls_enabled(player.controls_enabled)
+		runner.reset_physics_interpolation()
+		teammates.append(runner)
+	if local_party.size == 0: return
+	for runner in runners:
+		runner.controls.names = local_party.bindings(runner.seat)
+		if runner.has_node("SeatLabel"): continue
+		var badge := Label3D.new()
+		badge.name = "SeatLabel"
+		badge.text = "P%d" % (runner.seat + 1)
+		badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		badge.modulate = local_party.COLORS[runner.seat]
+		badge.position.y = 2.35
+		badge.pixel_size = 0.009
+		runner.add_child(badge)

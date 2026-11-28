@@ -80,6 +80,9 @@ var _super_jump_invuln_remaining := 0.0
 ## Set only when the code-built graybox stands in for the frontend visual.
 var _graybox_material: StandardMaterial3D
 
+var seat := 0
+var controls := preload("res://app/seat_input.gd").new()
+
 func _ready() -> void:
 	add_to_group(&"runner_player")
 
@@ -114,8 +117,8 @@ func _size_capsule(node: CollisionShape3D, radius: float, height: float) -> void
 
 func reset() -> void:
 	controls_enabled = false
-	lane = 1
-	target_lane = 1
+	lane = [1, 0, 2, 1][seat]
+	target_lane = lane
 	lane_t = 1.0
 	lane_from_x = 0.0
 	queued_lane_dir = 0
@@ -128,7 +131,7 @@ func reset() -> void:
 	fast_falling = false
 	jumped_this_airtime = false
 	velocity = Vector3.ZERO
-	position = Vector3(lane_x(lane), 0.0, 0.0)
+	position = Vector3(lane_x(lane), 0.0, -1.8 * seat)
 	_on_floor = true
 	_roll_buffered = false
 	_hurt_remaining = 0.0
@@ -151,10 +154,10 @@ func set_controls_enabled(enabled: bool) -> void:
 
 ## Copy the current pressed state into `held` so nothing fires on unpause.
 func sync_input_state() -> void:
-	held[&"jump"] = Input.is_action_pressed("jump") or Input.is_action_pressed("move_up")
-	held[&"roll"] = Input.is_action_pressed("roll") or Input.is_action_pressed("move_down")
-	held[&"left"] = Input.is_action_pressed("move_left")
-	held[&"right"] = Input.is_action_pressed("move_right")
+	held[&"jump"] = controls.held(&"jump") or controls.held(&"move_up")
+	held[&"roll"] = controls.held(&"roll") or controls.held(&"move_down")
+	held[&"left"] = controls.held(&"move_left")
+	held[&"right"] = controls.held(&"move_right")
 
 ## Buffer a jump: it fires as soon as the player is grounded (or inside the coyote window).
 func request_jump() -> void:
@@ -236,19 +239,19 @@ func _physics_process(delta: float) -> void:
 func _read_input() -> void:
 	if not controls_enabled or game == null or game.state != &"running":
 		return
-	var jump_pressed := Input.is_action_pressed("jump") or Input.is_action_pressed("move_up")
+	var jump_pressed := controls.held(&"jump") or controls.held(&"move_up")
 	if jump_pressed and not held[&"jump"]:
 		request_jump()
 	held[&"jump"] = jump_pressed
-	var roll_pressed := Input.is_action_pressed("roll") or Input.is_action_pressed("move_down")
+	var roll_pressed := controls.held(&"roll") or controls.held(&"move_down")
 	if roll_pressed and not held[&"roll"]:
 		request_roll()
 	held[&"roll"] = roll_pressed
-	var left_pressed := Input.is_action_pressed("move_left")
+	var left_pressed := controls.held(&"move_left")
 	if left_pressed and not held[&"left"]:
 		request_lane(-1)
 	held[&"left"] = left_pressed
-	var right_pressed := Input.is_action_pressed("move_right")
+	var right_pressed := controls.held(&"move_right")
 	if right_pressed and not held[&"right"]:
 		request_lane(1)
 	held[&"right"] = right_pressed
@@ -449,7 +452,7 @@ func _call_hit_manager(method: StringName) -> void:
 	var manager := game.hit_manager if game != null else null
 	if manager == null or not is_instance_valid(manager) or not manager.has_method(method):
 		return
-	manager.call(method, SUPER_JUMP_SOURCE)
+	manager.call(method, SUPER_JUMP_SOURCE if seat == 0 else StringName("super_jump_p%d" % (seat + 1)))
 
 # --- 6. animation -------------------------------------------------------------------------------
 
@@ -479,6 +482,7 @@ func _set_anim_state(state: StringName) -> void:
 		_graybox_material.albedo_color = GRAYBOX_TINTS.get(state, GRAYBOX_TINTS[&"run"])
 
 func _emit_action(action: StringName) -> void:
+	_forward_action(action)
 	if game != null:
 		game.player_action.emit(action)
 
@@ -490,7 +494,7 @@ func _connect_visual_events() -> void:
 	if game == null:
 		return
 	var links := [
-		[game.player_action, _forward_action], [game.damage_blocked, _forward_blocked],
+		[game.damage_blocked, _forward_blocked],
 		[game.power_up_collected, _forward_power_up], [game.power_up_expired, _forward_power_up_end],
 		[game.stage_cleared, _forward_stage_cleared], [game.boss_defeated, _forward_boss_defeated]]
 	for link: Array in links:

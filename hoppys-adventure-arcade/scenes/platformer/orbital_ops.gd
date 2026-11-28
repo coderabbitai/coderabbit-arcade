@@ -144,11 +144,12 @@ func _add_hazard(kind: String, pos: Vector2, offset: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	if finished or get_tree().paused: return
-	player.environmental_acceleration=Vector2.ZERO
-	player.zero_gravity=ZERO_G.has_point(player.position)
+	for actor in team.members:
+		actor.environmental_acceleration = Vector2.ZERO
+		actor.zero_gravity = ZERO_G.has_point(actor.position)
 	gravity_label.text="ZERO-G  •  JUMP / UP ↑   DOWN ↓" if player.zero_gravity else ""
 	for hazard in orbital_hazards:
-		hazard.tick(dt,player)
+		hazard.tick(dt, team.members)
 		if finished: return
 	for ring in rings: ring.rotation+=dt*.035
 	super._physics_process(dt)

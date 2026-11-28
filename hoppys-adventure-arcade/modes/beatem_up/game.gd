@@ -59,6 +59,7 @@ var gate: AnimatedSprite2D
 var world: Node2D
 var ground: Node2D
 var actors: Node2D
+var team := preload("res://app/arcade_team.gd").new()
 var player: CharacterBody2D
 var boss: Node2D
 var camera: Camera2D
@@ -99,11 +100,12 @@ var merge_button: AnimatedSprite2D
 var merge_slammed := false
 var completion_count := 0
 var test_mode := false
-var last_swing_processed := -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Catalog.install_input()
+	LocalParty.refresh_bindings()
+	add_child(team)
 	rng.randomize()
 	world = Node2D.new()
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -152,7 +154,6 @@ func start_stage(index: int, cinematic := false) -> void:
 	stage_index = index
 	room = 0
 	gate_open = false
-	last_swing_processed = -1
 	shake = 0
 	camera.offset = Vector2.ZERO
 	screen_fx.material.set_shader_parameter("phase",0.0)
@@ -176,6 +177,7 @@ func start_stage(index: int, cinematic := false) -> void:
 	# Off-screen left: every stage opens with Hoppy running in (stage_flow.gd).
 	player.position = Vector2(Catalog.FLOW.enter_from_x,580)
 	actors.add_child(player)
+	team.setup(player, _spawn_teammate, 138)
 	camera.position = Vector2(640,360)
 	camera.reset_physics_interpolation()
 	prompt.text = ""
@@ -213,6 +215,11 @@ func _on_flow_phase(phase: String) -> void:
 	if phase=="" and state=="stage_enter": begin_play()
 
 func enter_room(index: int) -> void:
+	if index > 0 and team.members.size() > 1:
+		for fighter in team.members:
+			fighter.position = Vector2(index * 1280 + 70 + fighter.seat * 40, fighter.position.y)
+			fighter.hp = maxi(1, fighter.hp)
+			fighter.reset_physics_interpolation()
 	room = index
 	gate_open = false
 	hazard_clock = 4.0
@@ -279,8 +286,8 @@ func enemy_defeated(enemy: Node2D) -> void:
 	if rng.randf() < .18: drop("coffee" if player.hp<3 else "attack_up",enemy.position)
 
 func resolve_swing(source: Node2D) -> void:
-	if not playing or source.hp <= 0 or source.swing_serial == last_swing_processed: return
-	last_swing_processed = source.swing_serial
+	if not playing or source.hp <= 0 or source.swing_serial == source.last_swing_processed: return
+	source.last_swing_processed = source.swing_serial
 	var weapon: String = source.attack_weapon
 	var def: Dictionary = Catalog.WEAPONS[weapon] if weapon != "" else {"damage":2.0 if source.combo==3 else 1.0,"reach":110.0 if source.combo==3 else 95.0,"depth":46.0,"knock":260.0 if source.combo==3 else 75.0}
 	var damage: float = def.damage
@@ -360,19 +367,20 @@ func drop(kind: String, pos: Vector2) -> void:
 	actors.add_child(node)
 	pickups.append({"node":node,"sprite":sprite,"kind":kind,"age":0.0})
 
-func pickup_weapon() -> void:
+func pickup_weapon(fighter: CharacterBody2D = null) -> void:
+	if fighter == null: fighter = player
 	var closest := -1
 	var distance := 85.0
 	for i in pickups.size():
 		var item: Dictionary = pickups[i]
 		if not Catalog.WEAPONS.has(item.kind): continue
-		var d: float = item.node.position.distance_to(player.position)
+		var d: float = item.node.position.distance_to(fighter.position)
 		if d<distance:
 			distance = d
 			closest = i
 	if closest < 0: return
 	var item: Dictionary = pickups[closest]
-	player.equip(item.kind)
+	fighter.equip(item.kind)
 	toast(item.kind.replace("_"," ").to_upper()+" EQUIPPED",1.5)
 	item.node.queue_free()
 	pickups.remove_at(closest)
@@ -464,7 +472,7 @@ func _physics_process(dt: float) -> void:
 			clear_threats()
 			toast("BLOCKERS CLEARED — GO RIGHT  →",3)
 	# Room 3 has no walk-out: its boss's defeat runs Hoppy off (mini_boss_defeated, the finisher).
-	if gate_open and room<2 and player.position.x > room_start()+1205: enter_room(room+1)
+	if gate_open and room<2 and team.front().position.x > room_start()+1205: enter_room(room+1)
 	if not gate_open:
 		hazard_clock -= dt
 		if hazard_clock <= 0:
@@ -481,12 +489,13 @@ func _tick_items(dt: float) -> void:
 		var item: Dictionary = pickups[i]
 		item.age += dt
 		item.sprite.position.y = -22+sin(item.age*4)*4
-		var distance: float = item.node.position.distance_to(player.position)
+		var collector := team.nearest(item.node.position)
+		var distance: float = item.node.position.distance_to(collector.position)
 		if Catalog.WEAPONS.has(item.kind):
 			if distance<85: prompt.text = Prompts.either("E", &"brawl_pickup", true)+" · PICK UP "+item.kind.replace("_"," ").to_upper()
-		elif distance < 45 and player.height < 20 and player.hp>0:
-			player.apply_effect(item.kind)
-			sound("pickup",player.position)
+		elif distance < 45 and collector.height < 20 and collector.hp>0:
+			collector.apply_effect(item.kind)
+			sound("pickup",collector.position)
 			toast(item.kind.replace("_"," ").to_upper(),1.2)
 			item.node.queue_free()
 			pickups.remove_at(i)
@@ -496,10 +505,11 @@ func _tick_threats(dt: float) -> void:
 		var b: Dictionary = bullets[i]
 		b.node.position += b.velocity*dt
 		b.life -= dt
-		var offset: Vector2 = b.node.position-player.position
-		var contact: bool = absf(offset.x)<32 and absf(offset.y)<25 and player.height<38
+		var target := team.nearest(b.node.position)
+		var offset: Vector2 = b.node.position-target.position
+		var contact: bool = absf(offset.x)<32 and absf(offset.y)<25 and target.height<38
 		if contact:
-			player.take_hit(b.node.position-b.velocity*.1,b.status)
+			target.take_hit(b.node.position-b.velocity*.1,b.status)
 		if contact or b.life<=0 or b.node.position.x<room_start()-180:
 			b.node.queue_free()
 			bullets.remove_at(i)
@@ -516,9 +526,11 @@ func _tick_threats(dt: float) -> void:
 					"breach": fx("security_kit","breach_shockwave",w.pos,1.5,w.active)
 					"head": fx("hq_kit","head_active",w.pos-Vector2(0,20),1.0,w.active)
 				if w.kind!="signal": sound("kick",w.pos)
-			var offset: Vector2 = (player.position-w.pos)/w.radius
-			if w.kind!="signal" and offset.length()<1 and player.height<38:
-				player.take_hit(w.pos-Vector2(1,0),"confused" if w.kind=="head" else "")
+			for target in team.members:
+				if target.hp <= 0: continue
+				var offset: Vector2 = (target.position-w.pos)/w.radius
+				if w.kind!="signal" and offset.length()<1 and target.height<38:
+					target.take_hit(w.pos-Vector2(1,0),"confused" if w.kind=="head" else "")
 			if w.left <= -float(w.active):
 				w.node.queue_free()
 				warnings.remove_at(i)
@@ -864,6 +876,7 @@ func knockout_hud_nodes() -> Array[CanvasItem]:
 	return nodes
 
 func _update_hud() -> void:
+	team.update_health()
 	var health := ""
 	for i in 3: health += "♥ " if i<player.hp else "· "
 	hud.text = "HOPPY  "+health+"    SCORE %05d" % score
@@ -1046,3 +1059,20 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	get_tree().paused = false
+
+func _spawn_teammate(seat: int) -> CharacterBody2D:
+	var fighter := Player.new()
+	fighter.arena = self
+	fighter.position = clamp_ground(player.position + Vector2(40 * seat, -24 * seat))
+	actors.add_child(fighter)
+	return fighter
+
+func fighter_down(fighter: CharacterBody2D, source: Vector2) -> void:
+	var survivor := team.nearest(fighter.position)
+	if survivor.hp <= 0:
+		player = fighter
+		knockout(source)
+	else:
+		fighter.show_pose("hurt")
+		fighter.body.pause()
+		if player == fighter: player = survivor

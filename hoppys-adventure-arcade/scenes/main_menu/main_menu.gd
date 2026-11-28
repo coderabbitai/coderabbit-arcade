@@ -66,9 +66,17 @@ func _ready() -> void:
 	ui.add_child(title)
 	title.add_child(Style.label("HOPPY'S ADVENTURE", 44))
 	title.add_child(Style.label("A R C A D E", 24, Color("f5a568")))
-	var subtitle := Style.label("SIX GAMES. ONE HOPPY. PICK A TILE TO PLAY.", 13, Color("afbdc9"))
+	var subtitle := Style.label("", 13, Color("afbdc9"))
 	subtitle.position = Vector2(77, 128)
 	ui.add_child(subtitle)
+	var update_party := func() -> void:
+		if LocalParty.size == 0:
+			subtitle.text = "PICK A GAME   /   LOCAL CO-OP · CLICK L3 ON EACH CONTROLLER TO JOIN"
+		else:
+			subtitle.text = "%d / 4 JOINED   ·   %s" % [LocalParty.size, "CLICK L3 TO JOIN" if LocalParty.size < 4 else "TEAM READY"]
+	update_party.call()
+	LocalParty.changed.connect(update_party)
+	tree_exiting.connect(func(): LocalParty.changed.disconnect(update_party))
 	var grid := GridContainer.new()
 	grid.name = "Games"
 	grid.columns = GameCatalog.COLUMNS

@@ -70,14 +70,14 @@ func tick(dt: float) -> void:
 	elif state=="attack":
 		if kind in ["ai_hacker_drone","security_gap_crawler"]:
 			position = arena.clamp_ground(position+aim*400*dt)
-		var delta_to: Vector2 = arena.player.position-position
+		var delta_to: Vector2 = arena.team.nearest(position).position-position
 		if delta_to.x*facing>=-20 and absf(delta_to.x)<95 and absf(delta_to.y)<42:
-			arena.player.take_hit(position)
+			arena.team.nearest(position).take_hit(position)
 		if timer<=0: state="recover"; timer=.65; body.play("idle")
 	elif state=="recover":
 		if timer<=0: state="chase"; cooldown=.65
 	else:
-		var delta_to: Vector2 = arena.player.position-position
+		var delta_to: Vector2 = arena.team.nearest(position).position-position
 		facing = -1 if delta_to.x<0 else 1
 		var ranged := kind in ["hallucinated_api_gremlin","vulnerability_injector"]
 		var reach := 390.0 if ranged else 300.0 if kind in ["ai_hacker_drone","security_gap_crawler"] else 105.0
@@ -86,7 +86,7 @@ func tick(dt: float) -> void:
 		elif cooldown<=0 and absf(delta_to.x)<reach and absf(delta_to.y)<(100 if ranged else 44):
 			start_tell()
 		else:
-			var target: Vector2 = arena.player.position
+			var target: Vector2 = arena.team.nearest(position).position
 			if ranged: target.x -= facing*270
 			var movement := (target-position).normalized() if target.distance_to(position)>25 else Vector2.ZERO
 			for other in arena.enemies:
@@ -101,7 +101,7 @@ func tick(dt: float) -> void:
 func start_tell() -> void:
 	state="tell"
 	timer=data.tell
-	aim=arena.player.position
+	aim=arena.team.nearest(position).position
 	body.play("attack_warning")
 
 func release_attack() -> void:
@@ -170,7 +170,7 @@ func finish_death(reward := true) -> void:
 	body.play("defeat")
 	if reward: arena.enemy_defeated(self)
 	if kind=="agent_spawner":
-		arena.player.effects.erase("overwhelmed")
+		for fighter in arena.team.members: fighter.effects.erase("overwhelmed")
 		for other in arena.enemies.duplicate():
 			if is_instance_valid(other) and other.spawner==self: other.finish_death(false)
 	var tween := create_tween()
