@@ -39,8 +39,8 @@ func _ready() -> void:
 	key.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(key)
 	if not LowGpu.keep_omni_lights():
-		# Low-GPU mode (app/low_gpu.gd): each omni light draws what it reaches again, so ambient light
-		# stands in for the two fill lights.
+		# Low-GPU mode (app/low_gpu.gd): each omni light adds lighting work to every pixel it reaches,
+		# so ambient light stands in for the two fill lights.
 		key.visible = false
 		starship.deck_light.visible = false
 		_environment.ambient_light_energy += LowGpu.OMNI_AMBIENT

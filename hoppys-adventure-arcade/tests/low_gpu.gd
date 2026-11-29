@@ -86,8 +86,8 @@ func run() -> void:
 	check(plain.lights, "Off: the corridor keeps its fill lights")
 
 	configure(["--low-gpu"])
-	check(is_equal_approx(LowGpu.render_scale(0.85), 0.6) and is_equal_approx(LowGpu.render_scale(0.5), 0.5),
-		"On: 3D renders at 0.6 at most, never larger than a scene asks for")
+	check(is_equal_approx(LowGpu.render_scale(0.85), 0.4) and is_equal_approx(LowGpu.render_scale(0.3), 0.3),
+		"On: 3D renders at 0.4 at most, never larger than a scene asks for")
 	LowGpu.apply_window(window)
 	check(window.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT,
 		"On: the window renders at the project size and is scaled to the screen")
@@ -95,14 +95,14 @@ func run() -> void:
 	var lite_post := post_pass()
 	check(lite_post.shader == PostGradeLite and lite_post.visible, "On: the post grade draws without a screen read")
 	var light := corridor()
-	check(is_equal_approx(light.scale, 0.6) and not light.glow and light.fog and light.adjust,
-		"On: the corridor renders at 0.6 without glow, keeping fog and adjustment")
+	check(is_equal_approx(light.scale, 0.4) and not light.glow and light.fog and light.adjust,
+		"On: the corridor renders at 0.4 without glow, keeping fog and adjustment")
 	check(light.restored, "On: the corridor restores the viewport's scale when it leaves")
-	check(light.lights and is_equal_approx(light.ambient, plain.ambient), "On: the fill lights stay by default")
-	configure(["--low-gpu=omni=off"])
-	var unlit := corridor()
-	check(not unlit.lights and is_equal_approx(unlit.ambient, plain.ambient + LowGpu.OMNI_AMBIENT),
-		"omni=off hides the fill lights and raises the ambient light instead")
+	check(not light.lights and is_equal_approx(light.ambient, plain.ambient + LowGpu.OMNI_AMBIENT),
+		"On: the fill lights go by default and the ambient light rises instead")
+	configure(["--low-gpu=omni=on"])
+	var lit := corridor()
+	check(lit.lights and is_equal_approx(lit.ambient, plain.ambient), "omni=on keeps the fill lights")
 	configure(["--low-gpu=post=off"])
 	check(not post_pass().visible, "post=off hides the post pass")
 	configure([])

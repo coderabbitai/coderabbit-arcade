@@ -8,7 +8,7 @@ extends RefCounted
 ##          scaled up to the screen, so a 1080p or 4K TV costs what 720p does. Window content scale
 ##          mode "viewport" instead of "canvas_items".
 ##   scale  The runner's 3D renders at most at this fraction of the window (its own retro scale is
-##          0.85), with the same bilinear upscale.
+##          0.85), with the same bilinear upscale. 0.4 by default.
 ##   glow   The runner's glow (bloom) pass; off in low-GPU mode.
 ##   fog    The runner's depth fog; kept, it costs almost nothing.
 ##   adjust The runner's color adjustment; kept.
@@ -17,16 +17,16 @@ extends RefCounted
 ##          bars, letterbox and vignette stay, the color grade, grain, aberration and speed spokes go.
 ##          "full" keeps the original, "off" hides it.
 ##   omni   The runner corridor's two fill lights (the deck bounce and the key light). The
-##          Compatibility renderer draws every object again for each omni light that reaches it;
-##          off hides both and raises the ambient light by OMNI_AMBIENT in their place. Kept for now.
+##          Compatibility renderer shades each omni light per pixel for every object it reaches;
+##          off, the default, hides both and raises the ambient light by OMNI_AMBIENT in their place.
 ## `--low-gpu=<key>=<value>,...` turns the mode on with single settings overridden, for measuring,
 ## for example `--low-gpu=scale=0.75,post=full`.
 const FLAG := "--low-gpu"
 const OPTIONS_PREFIX := "--low-gpu="
 const OFF_FLAG := "--full-gpu"
 const AUTO_ADAPTERS := ["V3D"]
-const DEFAULTS := {"cap": true, "scale": 0.6, "glow": false, "fog": true, "adjust": true, "post": "lite",
-	"omni": true}
+const DEFAULTS := {"cap": true, "scale": 0.4, "glow": false, "fog": true, "adjust": true, "post": "lite",
+	"omni": false}
 const POST_MODES := ["full", "lite", "off"]
 const MIN_SCALE := 0.25
 ## Ambient energy added to the runner's environment when its fill lights are off.
