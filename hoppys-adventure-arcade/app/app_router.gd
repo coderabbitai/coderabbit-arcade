@@ -3,6 +3,7 @@ const BoothLog := preload("res://app/booth_log.gd")
 const BoothHeartbeat := preload("res://app/booth_heartbeat.gd")
 const NextPlayerCard := preload("res://app/next_player_card.gd")
 const BoothSoak := preload("res://app/booth_soak.gd")
+const LowGpu := preload("res://app/low_gpu.gd")
 const HowToPlay := preload("res://app/how_to_play.gd")
 const HowToPlayData := preload("res://app/how_to_play_data.gd")
 const ROUTES := {
@@ -81,6 +82,11 @@ func _ready() -> void:
 	veil.modulate.a = 0
 	add_child(veil)
 	var args := OS.get_cmdline_user_args()
+	# Low-GPU mode (app/low_gpu.gd): `--low-gpu`, or a V3D GPU unless `--full-gpu`.
+	LowGpu.configure(args, RenderingServer.get_video_adapter_name())
+	LowGpu.apply_window(get_tree().root)
+	if LowGpu.enabled or LowGpu.OFF_FLAG in args:
+		print(LowGpu.summary())
 	if SMOKE_FLAG in args:
 		smoke_routes.call_deferred()
 		return
