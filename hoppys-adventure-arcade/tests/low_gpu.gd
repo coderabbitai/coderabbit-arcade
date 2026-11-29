@@ -44,7 +44,8 @@ func corridor() -> Dictionary:
 	root.add_child(node)
 	var env: Environment = node._environment
 	var result := {"scale": viewport.scaling_3d_scale, "glow": env.glow_enabled,
-		"fog": env.fog_enabled, "adjust": env.adjustment_enabled}
+		"fog": env.fog_enabled, "adjust": env.adjustment_enabled, "ambient": env.ambient_light_energy,
+		"lights": node.get_node("StarshipKeyLight").visible and node.starship.deck_light.visible}
 	root.remove_child(node)
 	node.free()
 	result.restored = is_equal_approx(viewport.scaling_3d_scale, before.scale) \
@@ -82,6 +83,7 @@ func run() -> void:
 	check(is_equal_approx(plain.scale, 0.85) and plain.glow and plain.fog and plain.adjust,
 		"Off: the corridor renders at 0.85 with glow, fog and adjustment")
 	check(plain.restored, "Off: the corridor restores the viewport's scale when it leaves")
+	check(plain.lights, "Off: the corridor keeps its fill lights")
 
 	configure(["--low-gpu"])
 	check(is_equal_approx(LowGpu.render_scale(0.85), 0.6) and is_equal_approx(LowGpu.render_scale(0.5), 0.5),
@@ -96,6 +98,11 @@ func run() -> void:
 	check(is_equal_approx(light.scale, 0.6) and not light.glow and light.fog and light.adjust,
 		"On: the corridor renders at 0.6 without glow, keeping fog and adjustment")
 	check(light.restored, "On: the corridor restores the viewport's scale when it leaves")
+	check(light.lights and is_equal_approx(light.ambient, plain.ambient), "On: the fill lights stay by default")
+	configure(["--low-gpu=omni=off"])
+	var unlit := corridor()
+	check(not unlit.lights and is_equal_approx(unlit.ambient, plain.ambient + LowGpu.OMNI_AMBIENT),
+		"omni=off hides the fill lights and raises the ambient light instead")
 	configure(["--low-gpu=post=off"])
 	check(not post_pass().visible, "post=off hides the post pass")
 	configure([])

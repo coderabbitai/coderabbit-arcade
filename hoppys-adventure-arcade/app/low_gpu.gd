@@ -16,15 +16,21 @@ extends RefCounted
 ##          overlay without reading the screen, which skips the backbuffer copy: the pursuit edge and
 ##          bars, letterbox and vignette stay, the color grade, grain, aberration and speed spokes go.
 ##          "full" keeps the original, "off" hides it.
+##   omni   The runner corridor's two fill lights (the deck bounce and the key light). The
+##          Compatibility renderer draws every object again for each omni light that reaches it;
+##          off hides both and raises the ambient light by OMNI_AMBIENT in their place. Kept for now.
 ## `--low-gpu=<key>=<value>,...` turns the mode on with single settings overridden, for measuring,
 ## for example `--low-gpu=scale=0.75,post=full`.
 const FLAG := "--low-gpu"
 const OPTIONS_PREFIX := "--low-gpu="
 const OFF_FLAG := "--full-gpu"
 const AUTO_ADAPTERS := ["V3D"]
-const DEFAULTS := {"cap": true, "scale": 0.6, "glow": false, "fog": true, "adjust": true, "post": "lite"}
+const DEFAULTS := {"cap": true, "scale": 0.6, "glow": false, "fog": true, "adjust": true, "post": "lite",
+	"omni": true}
 const POST_MODES := ["full", "lite", "off"]
 const MIN_SCALE := 0.25
+## Ambient energy added to the runner's environment when its fill lights are off.
+const OMNI_AMBIENT := 0.2
 
 static var enabled := false
 ## Why the mode is on or off, for the launch log.
@@ -61,7 +67,7 @@ static func _parse(options: String) -> void:
 		var key := parts[0].strip_edges()
 		var value := parts[1].strip_edges().to_lower() if parts.size() == 2 else ""
 		match key:
-			"cap", "glow", "fog", "adjust":
+			"cap", "glow", "fog", "adjust", "omni":
 				if value in ["1", "true", "on", "yes"]:
 					settings[key] = true
 				elif value in ["0", "false", "off", "no"]:
@@ -84,8 +90,8 @@ static func _parse(options: String) -> void:
 static func summary() -> String:
 	if not enabled:
 		return "LowGpu: off (%s)" % reason
-	return "LowGpu: on (%s): cap=%s scale=%s glow=%s fog=%s adjust=%s post=%s" % [reason,
-		settings.cap, settings.scale, settings.glow, settings.fog, settings.adjust, settings.post]
+	return "LowGpu: on (%s): cap=%s scale=%s glow=%s fog=%s adjust=%s post=%s omni=%s" % [reason,
+		settings.cap, settings.scale, settings.glow, settings.fog, settings.adjust, settings.post, settings.omni]
 
 ## The window's render cap; AppRouter applies it to the root window at launch.
 static func apply_window(window: Window) -> void:
@@ -110,3 +116,7 @@ static func apply_environment(environment: Environment) -> void:
 ## "full", "lite" or "off" for the runner's full-screen grade; "full" when the mode is off.
 static func post_mode() -> String:
 	return String(settings.post) if enabled else "full"
+
+## Whether the runner corridor keeps its omni fill lights; always when the mode is off.
+static func keep_omni_lights() -> bool:
+	return not enabled or bool(settings.omni)
