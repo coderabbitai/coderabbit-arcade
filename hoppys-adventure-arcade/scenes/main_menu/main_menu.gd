@@ -5,10 +5,16 @@ const Prompts := preload("res://app/controller_prompts.gd")
 const GameCatalog = preload("res://scenes/main_menu/game_catalog.gd")
 const GameTile = preload("res://scenes/main_menu/game_tile.gd")
 const TITLE_Y := 46.0
+## Booth mode's QR code (tools/booth/generate_qr.swift): the event's coupon short link for this game,
+## drawn 1:1 in the band between the title and Hoppy, its top level with the eyebrow and its left
+## edge with the third tile column, so it covers no tile, label or Hoppy.
+const BOOTH_QR: Texture2D = preload("res://Assets/booth/booth_qr.png")
+const BOOTH_QR_POSITION := Vector2(841, 30)
 @onready var showcase = $Showcase
 @onready var hoppy = $Interface/Hoppy
 var ui: Control
-## The six game tiles in grid order, then Settings, Quit Game and Credits.
+## The six game tiles in grid order, then Settings, Quit Game and Credits. Booth mode has no Quit
+## Game: staff close the window instead.
 var buttons: Array[Button] = []
 var tiles: Array[Button] = []
 var utilities: Array[Button] = []
@@ -24,6 +30,7 @@ var footer_shade: TextureRect
 var title: VBoxContainer
 var elapsed := 0.0
 var save_warning: Label
+var booth_qr: Control
 
 func _ready() -> void:
 	ui = Control.new()
@@ -92,14 +99,14 @@ func _ready() -> void:
 	# Wider than the focus arrow's 25 px reach, so it never sits on the neighbouring button.
 	utility_row.add_theme_constant_override("separation", 28)
 	ui.add_child(utility_row)
-	for i in 2:
-		var button := Style.button("Settings" if i == 0 else "Quit Game", 46)
+	for text in ["Settings"] if AppRouter.booth else ["Settings", "Quit Game"]:
+		var button := Style.button(text, 46)
 		button.custom_minimum_size.x = 160
 		utility_row.add_child(button)
 		buttons.append(button)
 		utilities.append(button)
 		_connect_button(button, -1)
-		button.pressed.connect(_open_settings.bind(button) if i == 0 else _open_quit.bind(button))
+		button.pressed.connect(_open_settings.bind(button) if text == "Settings" else _open_quit.bind(button))
 	# Last in `buttons`, so the tiles come first and Settings and Quit Game keep their places.
 	var credits := Style.button("Credits", 46)
 	credits.name = "CreditsButton"
@@ -112,8 +119,8 @@ func _ready() -> void:
 	_wire_focus()
 	var footer := Style.label("", 12, Color("9baebc"))
 	Prompts.track(footer, func() -> String:
-		return "← → ↑ ↓  SELECT     %s  PLAY     %s  QUIT" % [
-			Prompts.either("ENTER", &"ui_accept", true), Prompts.either("ESC", &"ui_cancel", true)])
+		var play := "← → ↑ ↓  SELECT     %s  PLAY" % Prompts.either("ENTER", &"ui_accept", true)
+		return play if AppRouter.booth else play + "     %s  QUIT" % Prompts.either("ESC", &"ui_cancel", true))
 	footer.position = Vector2(76, 672)
 	ui.add_child(footer)
 	caption = Style.label("", 18)
@@ -131,6 +138,8 @@ func _ready() -> void:
 	preview_note.size.x = 563
 	preview_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ui.add_child(preview_note)
+	if AppRouter.booth:
+		_add_booth_qr()
 	showcase.preview_changed.connect(_preview_changed)
 	_preview_changed(showcase.active_index)
 	get_viewport().size_changed.connect(_layout)
@@ -199,9 +208,32 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if modal:
 			_close_modal()
-		else:
+		elif not AppRouter.booth:
 			_open_quit(utilities[1])
 		get_viewport().set_input_as_handled()
+
+## Small and borderless: the code in the title's cream, with a muted caption to its left.
+func _add_booth_qr() -> void:
+	booth_qr = Control.new()
+	booth_qr.name = "BoothQr"
+	booth_qr.position = BOOTH_QR_POSITION
+	booth_qr.size = BOOTH_QR.get_size()
+	booth_qr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(booth_qr)
+	var code := TextureRect.new()
+	code.name = "Code"
+	code.texture = BOOTH_QR
+	code.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	code.self_modulate = Style.CREAM
+	code.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	booth_qr.add_child(code)
+	var label := Style.label("SCAN TO\nLEARN MORE", 11, Color("9baebc"))
+	label.name = "Caption"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = Vector2(-130, 0)
+	label.size = Vector2(120, BOOTH_QR.get_height())
+	booth_qr.add_child(label)
 
 func _connect_button(button: Button, group: int, arrow_marker := true) -> void:
 	if arrow_marker:
@@ -323,7 +355,7 @@ func _open_settings(invoker: Control) -> void:
 	first.grab_focus()
 
 func _open_quit(invoker: Control) -> void:
-	if modal or AppRouter.busy: return
+	if modal or AppRouter.busy or AppRouter.booth: return
 	var column := _make_modal(invoker, "LEAVING THE ARCADE?")
 	column.add_child(Style.label("There's always another adventure.", 16))
 	var cancel := Style.button("Keep playing")

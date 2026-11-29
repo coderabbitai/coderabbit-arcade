@@ -3,7 +3,6 @@ const BoothLog := preload("res://app/booth_log.gd")
 const BoothHeartbeat := preload("res://app/booth_heartbeat.gd")
 const NextPlayerCard := preload("res://app/next_player_card.gd")
 const BoothSoak := preload("res://app/booth_soak.gd")
-const BoothQrOverlay := preload("res://app/booth_qr_overlay.gd")
 const HowToPlay := preload("res://app/how_to_play.gd")
 const HowToPlayData := preload("res://app/how_to_play_data.gd")
 const ROUTES := {
@@ -20,9 +19,9 @@ const ROUTES := {
 ## nonzero on the first failure. tools/build/export_game.py runs it against each export.
 const SMOKE_FLAG := "--smoke-routes"
 const SMOKE_FRAMES := 30
-## Booth mode (`<game> -- --booth`) is for unattended kiosks: the game runs fullscreen, the menu's
-## Quit does nothing, and after IDLE_SECONDS without input any route returns to the hub, whose
-## rotating previews are the attract screen. `--route=<name>` opens a route at launch, with or
+## Booth mode (`<game> -- --booth`) is for unattended kiosks: the game runs fullscreen, the hub
+## offers no way to quit and shows the booth QR code, and after IDLE_SECONDS without input any route
+## returns to the hub, whose rotating previews are the attract screen. `--route=<name>` opens a route at launch, with or
 ## without --booth. Both are off unless passed.
 const BOOTH_FLAG := "--booth"
 const ROUTE_PREFIX := "--route="
@@ -62,7 +61,6 @@ var next_player: NextPlayerCard
 var next_player_left := 0.0
 ## The soak test (app/booth_soak.gd), when the game was launched with `--soak=<minutes>`.
 var soak: BoothSoak
-var booth_qr: Control
 ## How-to-play cards (app/how_to_play.gd): the first time a visitor enters a game, its card opens
 ## over it. A visitor starts when the hub opens, so retries and restarts skip the card. Test suites
 ## run with --script and get no cards unless they set this; soaks get none either.
@@ -81,9 +79,6 @@ func _ready() -> void:
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.modulate.a = 0
-	booth_qr = BoothQrOverlay.new()
-	booth_qr.visible = false
-	add_child(booth_qr)
 	add_child(veil)
 	var args := OS.get_cmdline_user_args()
 	if SMOKE_FLAG in args:
@@ -250,8 +245,6 @@ func set_booth(enabled: bool) -> void:
 	# A card counting down over a paused, finished game would strand it: hand off right away.
 	var finishing := not enabled and next_player != null and next_player.visible
 	booth = enabled
-	if booth_qr:
-		booth_qr.visible = enabled
 	idle_seconds = 0.0
 	AudioService.set_attract(enabled)
 	game_overs = 0
