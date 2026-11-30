@@ -96,3 +96,13 @@ tools/booth/macos/setup.sh --undo --apply
 ```
 
 `--undo` puts back the settings the first setup recorded on that Mac. Then turn off automatic login and Do Not Disturb, and copy the session logs.
+
+## Four-controller co-op
+
+On the hub or in any of the six games, click the left stick **(L3)** on each DualSense to join. The order sets P1 through P4. A visitor already playing solo with a controller keeps P1 when a second visitor joins. Each player's numbered, colored badge follows their Hoppy. The team shares the score.
+
+- In the platformers, any teammate can collect a pickup, fight the boss or activate MERGE. Trailing players catch up when the leader lands. Reaching the boss rallies fallen teammates.
+- In both brawlers, each fighter controls their own combos and weapon. A cleared room's exit gathers the team and brings back fallen fighters with one heart.
+- In Endless Runner, players share three lanes in a staggered formation. Each can dodge, collect power-ups and hit hazards. Health, shields and pursuit belong to the team.
+
+If a controller drops, the game holds the team's places. Reconnect it to continue. When several identical pads are missing, use the face button beside **your player number** on the recovery screen. A spare can reclaim a seat the same way. Returning to the hub clears the team for the next visitors. At an unattended booth the idle timer does this automatically, including while a pad is missing.

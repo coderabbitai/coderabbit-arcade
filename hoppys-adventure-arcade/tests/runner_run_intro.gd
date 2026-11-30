@@ -70,7 +70,7 @@ func _finish() -> void:
 	# return also left up is freed here.
 	var leftovers: Array[Node] = []
 	for child in root.get_children():
-		if child.name in ["SaveService", "AudioService", "AppRouter", "ControllerService"]:
+		if ProjectSettings.has_setting("autoload/%s" % child.name):
 			continue
 		leftovers.append(child)
 	for child in leftovers:

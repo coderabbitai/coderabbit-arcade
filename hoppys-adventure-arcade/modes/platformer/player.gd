@@ -33,6 +33,10 @@ var environmental_acceleration := Vector2.ZERO
 var sprite: AnimatedSprite2D
 var swipe: Area2D
 var bubble: Node2D
+var previous_feet := Vector2.ZERO
+var seat := 0
+var controls := preload("res://app/seat_input.gd").new()
+
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 8
@@ -59,30 +63,30 @@ func _physics_process(dt: float) -> void:
 	attack_time = maxf(0, attack_time - dt)
 	coyote = 0.12 if is_on_floor() else maxf(0, coyote - dt)
 	buffer = maxf(0, buffer - dt)
-	if input_lock <= 0 and Input.is_action_just_pressed("jump"):
+	if input_lock <= 0 and controls.pressed(&"jump"):
 		buffer = 0.14
 	if buffer > 0 and coyote > 0:
 		jumped.emit()
 		velocity.y = JUMP
 		buffer = 0
 		coyote = 0
-	if not zero_gravity and Input.is_action_just_released("jump") and velocity.y < -240:
+	if not zero_gravity and controls.released(&"jump") and velocity.y < -240:
 		velocity.y = -240
 	if zero_gravity:
 		var thrust := 0.0
 		if input_lock <= 0:
-			thrust = Input.get_action_strength("move_down") - maxf(Input.get_action_strength("jump"), Input.get_action_strength("move_up"))
+			thrust = controls.strength(&"move_down") - maxf(controls.strength(&"jump"), controls.strength(&"move_up"))
 		# Normal-gravity jump impulses and fall speed do not carry into assisted zero-g motion.
 		velocity.y = clampf(velocity.y, -230.0, 230.0)
 		velocity.y = move_toward(velocity.y, thrust * 230, (700 if thrust != 0 else 260) * dt)
 	else:
 		velocity.y = minf(900, velocity.y + 1600 * dt)
 	if hurt_time <= 0:
-		var direction := Input.get_axis("move_left", "move_right")
+		var direction := controls.horizontal()
 		velocity.x = move_toward(velocity.x, direction * SPEED * (1.35 if boost > 0 else 1.0), 2400 * dt)
 		if direction != 0:
 			facing = signf(direction)
-		if input_lock <= 0 and Input.is_action_just_pressed("attack") and attack_time <= 0:
+		if input_lock <= 0 and controls.pressed(&"attack") and attack_time <= 0:
 			attack_time = 0.36
 			hit_targets.clear()
 			sprite.stop()

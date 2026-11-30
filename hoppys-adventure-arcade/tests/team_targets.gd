@@ -1,0 +1,161 @@
+extends SceneTree
+## A platformer enemy aims at the nearest teammate but its attacks hurt every teammate in reach: the
+## Monolith's slam hits P1 standing in it even while a jumping P2 is nearer. Outside a team it checks
+## `player` alone, as before co-op. A stomp that defeats an enemy, or breaks the Monolith's armor,
+## hurts no teammate touching it in that frame; one it survives still does.
+## Run headless with --path <project> --script res://tests/team_targets.gd.
+const Monolith := preload("res://modes/platformer/legacy_monolith.gd")
+const DeprecatedApi := preload("res://modes/platformer/deprecated_api.gd")
+const ForestEnemy := preload("res://modes/platformer/enchanted_enemy.gd")
+const OrbitalEnemy := preload("res://modes/platformer/orbital_enemy.gd")
+var failures := 0
+
+class Teammate extends CharacterBody2D:
+	var hp := 3
+	var hits := 0
+	func damage(_source_x: float) -> bool:
+		hits += 1
+		return true
+
+class Team extends Node:
+	var members: Array[CharacterBody2D] = []
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool, message: String) -> void:
+	print("PASS: " if ok else "FAIL: ", message)
+	if not ok:
+		failures += 1
+
+## A teammate on the players' collision layer, which every hurtbox watches.
+func teammate(at: Vector2) -> Teammate:
+	var actor := Teammate.new()
+	actor.position = at
+	actor.collision_layer = 2
+	actor.collision_mask = 0
+	var box := RectangleShape2D.new()
+	box.size = Vector2(30, 40)
+	var shape := CollisionShape2D.new()
+	shape.shape = box
+	actor.add_child(shape)
+	root.add_child(actor)
+	return actor
+
+## A Monolith mid-slam at (4660, 600), the slam's reach being 175 px either side.
+func slamming(aim: CharacterBody2D, team: Node) -> Node2D:
+	var boss := Monolith.new()
+	boss.position = Vector2(4660, 600)
+	boss.player = aim
+	boss.team = team
+	root.add_child(boss)
+	boss.active = true
+	boss.state_index = Monolith.STATES.find("slam")
+	boss._physics_process(0.016)
+	return boss
+
+## Adds `enemy` at `at`, aiming at `aim`, with its own physics process off, so the test runs
+## its frames.
+func place(enemy: Node2D, at: Vector2, team: Node, aim: CharacterBody2D) -> void:
+	enemy.position = at
+	enemy.player = aim
+	enemy.team = team
+	root.add_child(enemy)
+	enemy.set_physics_process(false)
+
+## P1 falls onto `enemy` from `top` px above it while P2 stands in its side. After the physics
+## frames its hurtbox needs to see them both, one frame of the enemy runs.
+func stomp(enemy: Node2D, top: float, p1: Teammate, p2: Teammate) -> void:
+	p1.position = enemy.position + Vector2(0, -top)
+	p1.velocity = Vector2(0, 300)
+	p2.position = enemy.position + Vector2(12, -10)
+	p2.velocity = Vector2.ZERO
+	for i in 3:
+		await physics_frame
+	p1.hits = 0
+	p2.hits = 0
+	enemy._physics_process(1.0 / 60)
+
+func run() -> void:
+	var p1 := teammate(Vector2(4810, 600))
+	var p2 := teammate(Vector2(4660, 500))
+	var team := Team.new()
+	team.members.assign([p1, p2])
+	root.add_child(team)
+	var boss := slamming(p2, team)
+	check(boss.state() == "slam", "The Monolith is slamming")
+	check(p1.hits == 1, "The slam hurts P1, who stands in it, though jumping P2 is nearer (%d hit)" % p1.hits)
+	check(p2.hits == 0, "The slam misses P2, who is above it")
+	boss.free()
+
+	p1.hits = 0
+	p1.hp = 0
+	boss = slamming(p2, team)
+	check(p1.hits == 0, "A teammate who is out takes no more hits")
+	boss.free()
+
+	p1.hp = 3
+	boss = slamming(p1, null)
+	check(p1.hits == 1 and p2.hits == 0, "Outside a team the slam checks `player` alone")
+	boss.free()
+
+	var monolith := Monolith.new()
+	place(monolith, Vector2(4660, 600), team, p1)
+	monolith.active = true
+	monolith.hp = 10
+	monolith.state_index = Monolith.STATES.find("slam_recover")
+	await stomp(monolith, 130, p1, p2)
+	check(monolith.hp == 9 and monolith.break_time > 0, "P1's stomp breaks the Monolith's outer armor")
+	check(p1.hits == 0 and p2.hits == 0,
+		"The armor break hurts neither P1 nor P2 beside it (%d, %d hits)" % [p1.hits, p2.hits])
+	monolith.free()
+
+	monolith = Monolith.new()
+	place(monolith, Vector2(4660, 600), team, p1)
+	monolith.active = true
+	monolith.hp = 1
+	monolith.state_index = Monolith.STATES.find("slam_recover")
+	await stomp(monolith, 130, p1, p2)
+	check(monolith.dead and p2.hits == 0,
+		"The Monolith P1 defeats doesn't hurt P2 beside it (%d hits)" % p2.hits)
+	monolith.free()
+
+	var api := DeprecatedApi.new()
+	place(api, Vector2(4600, 600), team, p1)
+	api.active = true
+	api.state_index = DeprecatedApi.STATES.find("slam_warning")
+	await stomp(api, 100, p1, p2)
+	check(api.hp == 9 and p2.hits == 1,
+		"A stomp the Deprecated API survives leaves its touch hurting P2 (%d hits)" % p2.hits)
+	api.free()
+
+	api = DeprecatedApi.new()
+	place(api, Vector2(4600, 600), team, p1)
+	api.active = true
+	api.hp = 1
+	api.state_index = DeprecatedApi.STATES.find("slam_warning")
+	await stomp(api, 100, p1, p2)
+	check(api.dead and p2.hits == 0,
+		"The Deprecated API P1 defeats doesn't hurt P2 beside it (%d hits)" % p2.hits)
+	api.free()
+
+	var gnome := ForestEnemy.new()
+	gnome.kind = "nitpick_gnome"
+	place(gnome, Vector2(1200, 600), team, p1)
+	await stomp(gnome, 45, p1, p2)
+	check(gnome.dead and p2.hits == 0,
+		"The gnome P1 defeats doesn't hurt P2 beside it (%d hits)" % p2.hits)
+	gnome.free()
+
+	var drone := OrbitalEnemy.new()
+	drone.kind = "security_drone"
+	place(drone, Vector2(1200, 500), team, p1)
+	await stomp(drone, 25, p1, p2)
+	check(drone.dead and p2.hits == 0,
+		"The drone P1 defeats doesn't hurt P2 beside it (%d hits)" % p2.hits)
+	drone.free()
+
+	for node in [p1, p2, team]: node.free()
+	await process_frame
+	print("Team targets failures: ", failures)
+	quit(1 if failures else 0)

@@ -38,9 +38,10 @@ func _physics_process(dt: float) -> void:
 		var move := "club" if troll else "jab"
 		sprite.play(move+"_warning" if attack_clock < warning else (move if attack_clock < active_end else "recover"))
 		if attack_clock >= warning and attack_clock < active_end:
-			var dx := (player.position.x-position.x)*direction
-			if dx >= -15 and dx < reach and player.position.y > position.y-(55 if troll else 38) and player.position.y < position.y+35:
-				player.damage(position.x)
+			for target in targets():
+				var dx := (target.position.x-position.x)*direction
+				if dx >= -15 and dx < reach and target.position.y > position.y-(55 if troll else 38) and target.position.y < position.y+35:
+					target.damage(position.x)
 		if attack_clock >= active_end + (1.0 if troll else 0.65):
 			attack_clock = -1
 			cooldown = 1.4
@@ -50,12 +51,15 @@ func _physics_process(dt: float) -> void:
 		sprite.flip_h = cos(phase) > 0
 		sprite.play("walk")
 	if hit_flash > 0: sprite.play("hurt")
-	if hurtbox.overlaps_body(player):
-		if player.velocity.y > 120 and player.position.y < position.y-(65 if troll else 32):
+	for target in targets():
+		if not hurtbox.overlaps_body(target): continue
+		if target.velocity.y > 120 and target.position.y < position.y-(65 if troll else 32):
 			take_hit()
-			player.velocity.y = -440
+			target.velocity.y = -440
+			# A defeated enemy hurts no one else this frame.
+			if dead: break
 		elif attack_clock < 0 or attack_clock < active_end:
-			player.damage(position.x)
+			target.damage(position.x)
 	queue_redraw()
 
 func _draw() -> void:

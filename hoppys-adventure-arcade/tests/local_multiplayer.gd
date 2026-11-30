@@ -1,0 +1,213 @@
+extends SceneTree
+## Exercise the same controller events, hub, route instances and hotplug path as the booth.
+const FakePads := preload("res://tests/support/fake_pads.gd")
+const IDS := [2, 5, 7, 9, 12]
+var pads := FakePads.new()
+var party: Node
+var router: Node
+var failures := 0
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)
+
+func frames(count: int) -> void:
+	for i in count: await physics_frame
+
+func plug(id: int) -> void:
+	pads.plug(id, "DualSense Wireless Controller", "identical-dualsense", 0x054c)
+	party.connection_changed(id, true)
+
+func unplug(id: int) -> void:
+	pads.unplug(id)
+	party.connection_changed(id, false)
+
+func button(id: int, index: JoyButton, down: bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.device = id
+	event.button_index = index
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func tap(id: int, index: JoyButton) -> void:
+	button(id, index, true)
+	button(id, index, false)
+
+func axis(id: int, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = id
+	event.axis = JOY_AXIS_LEFT_X
+	event.axis_value = value
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func visit(route: String) -> void:
+	var error := change_scene_to_file(router.ROUTES[route])
+	if error != OK:
+		# scene_changed never fires for a scene that fails to load, so stop here instead of waiting on it.
+		push_error("The %s route doesn't load: %s" % [route, error_string(error)])
+		quit(1)
+		return
+	await scene_changed
+	await frames(2)
+
+func run() -> void:
+	party = root.get_node("LocalParty")
+	router = root.get_node("AppRouter")
+	party.use_hardware(pads)
+	await visit("hub")
+	for id in IDS: plug(id)
+	axis(5, 0.8)
+	axis(5, 0.0)
+	check(party.size == 0, "Connecting and stick motion leave all seats free")
+	for id in IDS: tap(id, JOY_BUTTON_LEFT_STICK)
+	tap(2, JOY_BUTTON_LEFT_STICK)
+	check(party.size == 4 and party.roster.role_of(12) == &"", "Four unique join presses fill four seats")
+	for i in 4:
+		check(party.roster.device_for(party.ROLES[i]) == IDS[i], "Seats follow join order")
+	await platformers()
+	await brawlers()
+	await runner()
+	await booth_handoff()
+	unload_current_scene()
+	await frames(5)
+	await root.get_node("AudioService").settle()
+	print("LOCAL MULTIPLAYER: ", failures, " failure(s)")
+	quit(1 if failures else 0)
+
+func platformers() -> void:
+	for route in ["bay_area_blitz", "orbital_ops", "enchanted_repo"]:
+		await visit(route)
+		var level := current_scene
+		level._resume()
+		tap(12, JOY_BUTTON_START)
+		check(not paused, "An unjoined pad cannot pause " + route)
+		await frames(25)
+		check(level.team.members.size() == 4, route + " spawns four players")
+		var xs := PackedFloat32Array()
+		for actor in level.team.members: xs.append(actor.position.x)
+		axis(7, 1.0)
+		button(12, JOY_BUTTON_DPAD_LEFT, true)
+		await frames(12)
+		axis(7, 0.0)
+		button(12, JOY_BUTTON_DPAD_LEFT, false)
+		for i in 4:
+			var dx: float = level.team.members[i].position.x - xs[i]
+			check(dx > 10.0 if i == 2 else absf(dx) < 1.0, "%s: P3 owns its axis, P%d delta %.1f" % [route, i + 1, dx])
+		if route == "bay_area_blitz":
+			button(9, JOY_BUTTON_A, true)
+			await frames(3)
+			check(level.team.members[3].velocity.y < -100 and level.player.is_on_floor(), "P4 jumps independently")
+			button(9, JOY_BUTTON_A, false)
+			await hotplug(level)
+		level.team.members[0]._die()
+		check(not level.finished and level.player.hp > 0, "Survivors keep playing after P1 falls")
+		for i in range(1, 4): level.team.members[i]._die()
+		check(level.finished, "The last knockout ends the level")
+
+func hotplug(level: Node) -> void:
+	var saved: CharacterBody2D = level.team.members[1]
+	saved.hp = 2
+	var position_before := saved.position
+	button(5, JOY_BUTTON_DPAD_RIGHT, true)
+	unplug(5)
+	unplug(9)
+	await frames(5)
+	check(paused and saved.position == position_before, "Disconnect holds the game and avatar")
+	plug(8)
+	plug(11)
+	check(party.roster.is_waiting(&"p2") and party.roster.is_waiting(&"p4"), "Identical pads leave ambiguous seats reserved")
+	tap(8, JOY_BUTTON_Y)
+	check(paused and party.roster.device_for(&"p4") == 8, "P4 can reclaim first")
+	tap(11, JOY_BUTTON_B)
+	check(not paused and party.roster.device_for(&"p2") == 11, "Last reconnect resumes")
+	await frames(5)
+	check(saved == level.team.members[1] and saved.hp == 2 and saved.position == position_before, "A new device ID keeps P2's avatar, health and position, with no stuck direction")
+	button(5, JOY_BUTTON_DPAD_RIGHT, false)
+	level._pause()
+	unplug(7)
+	plug(13)
+	check(paused and level.pause_menu.is_open(), "A unique reconnect preserves a player pause")
+	unplug(13)
+	plug(7)
+	level._resume()
+	unplug(8)
+	plug(9)
+
+func brawlers() -> void:
+	for route in ["code_city_brawl", "heroes_vs_villains"]:
+		await visit(route)
+		var game := current_scene
+		game.test_mode = true
+		game.begin_play()
+		await frames(18)
+		var actors: Array = game.team.members.duplicate()
+		check(actors.size() == 4, route + " spawns four fighters")
+		var start: Vector2 = actors[1].position
+		var p1_start: Vector2 = actors[0].position
+		button(11, JOY_BUTTON_DPAD_RIGHT, true)
+		await frames(14)
+		button(11, JOY_BUTTON_DPAD_RIGHT, false)
+		check(actors[1].position.x > start.x + 15 and actors[0].position == p1_start, route + " isolates movement")
+		button(7, JOY_BUTTON_X, true)
+		await frames(2)
+		check(actors[2].swing_left > 0 and actors[1].swing_left == 0, route + " isolates attacks")
+		button(7, JOY_BUTTON_X, false)
+		var weapon := "review_stamp" if route == "heroes_vs_villains" else "debug_stick"
+		game.drop(weapon, actors[3].position)
+		button(9, JOY_BUTTON_Y, true)
+		await frames(2)
+		button(9, JOY_BUTTON_Y, false)
+		check(actors[3].weapon == weapon and actors[0].weapon == "", route + " grants the weapon to its collector")
+		actors[0].hp = 1
+		actors[0].take_hit(actors[0].position - Vector2.RIGHT)
+		check(game.playing and game.player != actors[0], "P1 knockout hands the camera and fight to a survivor")
+		game.enter_room(1)
+		check(actors[0].hp == 1 and actors[0].position.x > 1280, "Next room rallies fallen teammates")
+		game.start_stage(1)
+		check(game.team.members.size() == 4 and game.team.members[1] != actors[1], "Fresh stage recreates four fighters")
+
+func runner() -> void:
+	await visit("runner_game")
+	var game := current_scene
+	game.start_run(42)
+	await frames(25)
+	tap(7, JOY_BUTTON_A)
+	await frames(4)
+	check(game.player.controls_enabled and game.runners[3].controls_enabled, "Skipping the opening hands control to all runners")
+	check(game.runners.size() == 4, "Runner has four live hurtboxes")
+	var first: int = game.player.target_lane
+	button(11, JOY_BUTTON_DPAD_RIGHT, true)
+	await frames(4)
+	button(11, JOY_BUTTON_DPAD_RIGHT, false)
+	check(game.runners[1].target_lane == 1 and game.player.target_lane == first, "P2 can change lanes while P1 holds")
+	unplug(7)
+	var distance: float = game.distance
+	await frames(4)
+	check(paused and game.distance == distance, "Runner clock freezes for a disconnected teammate")
+	plug(7)
+	check(not paused, "Restored runner resumes")
+
+func booth_handoff() -> void:
+	router.set_booth(true)
+	unplug(9)
+	button(11, JOY_BUTTON_X, true)
+	button(11, JOY_BUTTON_X, false)
+	router.idle_seconds = router.idle_limit
+	await create_timer(1.0).timeout
+	check(current_scene.scene_file_path == router.ROUTES.hub and party.size == 0 and not paused,
+		"Booth idle return frees every seat, including the missing controller")
+	tap(12, JOY_BUTTON_LEFT_STICK)
+	check(party.size == 1 and party.roster.device_for(&"p1") == 12, "Next visitor starts as P1")
+	router.set_booth(false)
+	party.reset()
+	await visit("bay_area_blitz")
+	tap(11, JOY_BUTTON_X)
+	tap(2, JOY_BUTTON_LEFT_STICK)
+	check(party.roster.device_for(&"p1") == 11 and party.roster.device_for(&"p2") == 2, "An active solo player keeps P1 on drop-in")
+	check(current_scene.team.members.size() == 2, "Mid-level join creates the new teammate")

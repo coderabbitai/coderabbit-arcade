@@ -3,7 +3,10 @@ signal defeated(points: int)
 const Art = preload("res://modes/platformer/art.gd")
 var kind := "glitch_critter"
 var hp := 1
+## The teammate this enemy aims at: the nearest living one, which the level updates.
 var player: CharacterBody2D
+## The level's ArcadeTeam once a second player joins, so attacks and touch can hurt every teammate.
+var team: Node
 var origin := Vector2.ZERO
 var radius := 100.0
 var phase := 0.0
@@ -40,15 +43,26 @@ func _physics_process(dt: float) -> void:
 			phase = 0
 		var cycle := fmod(phase, 3.4)
 		sprite.play("windup" if cycle > 1.7 and cycle < 2.5 else ("slam" if cycle >= 2.5 else "idle"))
-		if cycle >= 2.5 and cycle < 2.9 and absf(player.position.x - position.x) < 230 and player.position.y > position.y - 40:
-			player.damage(position.x)
+		if cycle >= 2.5 and cycle < 2.9:
+			for target in targets():
+				if absf(target.position.x - position.x) < 230 and target.position.y > position.y - 40:
+					target.damage(position.x)
 	else:
 		position.x = origin.x + sin(phase * (0.8 if kind == "request_reviewer" else 1.3)) * radius
 		sprite.flip_h = cos(phase * (0.8 if kind == "request_reviewer" else 1.3)) > 0
 		sprite.play("hurt" if hit_flash > 0 else ("patrol" if kind == "request_reviewer" else "scuttle"))
 	# Bay Area Blitz has no stomping: only a swipe hurts a bug; touching one, from any side, hurts Hoppy.
-	if hurtbox.overlaps_body(player):
-		player.damage(position.x)
+	for target in targets():
+		if hurtbox.overlaps_body(target): target.damage(position.x)
+## Everyone this enemy's attacks and touch can hurt: each living teammate, or `player` alone.
+func targets() -> Array[CharacterBody2D]:
+	var living: Array[CharacterBody2D] = []
+	if team == null:
+		living.append(player)
+		return living
+	for actor in team.members:
+		if actor.hp > 0: living.append(actor)
+	return living
 func take_hit() -> void:
 	if dead or hit_flash > 0:
 		return
