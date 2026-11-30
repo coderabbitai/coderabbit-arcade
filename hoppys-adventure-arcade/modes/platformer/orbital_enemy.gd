@@ -66,6 +66,8 @@ func _physics_process(dt: float) -> void:
 		if target.velocity.y > 120 and target.position.y < top:
 			take_hit()
 			target.velocity.y = -440
+			# A defeated enemy hurts no one else this frame.
+			if dead: break
 		else: target.damage(position.x)
 	queue_redraw()
 

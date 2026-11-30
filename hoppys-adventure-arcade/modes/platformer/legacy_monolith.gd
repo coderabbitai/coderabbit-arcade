@@ -79,6 +79,8 @@ func _physics_process(dt: float) -> void:
 		if target.velocity.y>120 and target.position.y<position.y-115:
 			take_hit()
 			target.velocity.y=-440
+			# Defeat, or an armor break, which hurts no one, ends contact for this frame.
+			if dead or break_time>0: break
 		elif not vulnerable(): target.damage(position.x)
 	queue_redraw()
 
