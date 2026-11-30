@@ -79,12 +79,12 @@ python3 tools/build/export_game.py --preset macOS --smoke
 ## Versions and releases
 
 - The version is `application/config/version` in `project.godot`; it controls artifact filenames and the manifest. Blank macOS version fields inherit it. Windows resource modification is disabled for portable Linux CI exports, so the executable retains the template metadata; its zip and manifest carry the game version.
-- To release: bump the version in a PR, merge, then push tag `v<version>` from `main`. The workflow refuses a tag that doesn't match the project version. For the current `0.1.0`:
+- To release: bump the version in a PR, merge, then push tag `v<version>` from `main`. The workflow refuses a tag that doesn't match the project version. For the current `0.2.0`:
   ```sh
   git switch main
   git pull --ff-only
-  git tag v0.1.0
-  git push origin v0.1.0
+  git tag v0.2.0
+  git push origin v0.2.0
   ```
 - The workflow verifies all four zip checksums, creates a draft, uploads all assets, then publishes a **prerelease** in the repository's **Releases** section. Failed draft uploads can be retried with **Re-run failed jobs**. Published releases are not overwritten: make a new version/tag for the next playtest.
 - **Actions → Build → Run workflow** on a branch creates downloadable Actions artifacts only. Select an existing `v*` tag to build and release that tag. The workflow must be present on the default branch for the manual button to appear.
