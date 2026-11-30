@@ -47,7 +47,12 @@ func axis(id: int, value: float) -> void:
 	Input.flush_buffered_events()
 
 func visit(route: String) -> void:
-	change_scene_to_file(router.ROUTES[route])
+	var error := change_scene_to_file(router.ROUTES[route])
+	if error != OK:
+		# scene_changed never fires for a scene that fails to load, so stop here instead of waiting on it.
+		push_error("The %s route doesn't load: %s" % [route, error_string(error)])
+		quit(1)
+		return
 	await scene_changed
 	await frames(2)
 

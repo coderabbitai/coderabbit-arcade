@@ -70,9 +70,10 @@ func tick(dt: float) -> void:
 	elif state=="attack":
 		if kind in ["ai_hacker_drone","security_gap_crawler"]:
 			position = arena.clamp_ground(position+aim*400*dt)
-		var delta_to: Vector2 = arena.team.nearest(position).position-position
-		if delta_to.x*facing>=-20 and absf(delta_to.x)<95 and absf(delta_to.y)<42:
-			arena.team.nearest(position).take_hit(position)
+		for fighter in arena.team.members:
+			var delta_to: Vector2 = fighter.position-position
+			if delta_to.x*facing>=-20 and absf(delta_to.x)<95 and absf(delta_to.y)<42:
+				fighter.take_hit(position)
 		if timer<=0: state="recover"; timer=.65; body.play("idle")
 	elif state=="recover":
 		if timer<=0: state="chase"; cooldown=.65

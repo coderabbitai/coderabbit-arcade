@@ -586,7 +586,9 @@ func _player_down(actor: CharacterBody2D) -> void:
 func _follow_team(front: CharacterBody2D) -> void:
 	for enemy in foes:
 		if is_instance_valid(enemy):
+			# Aim at the nearest teammate; attacks and touch check every teammate (enemy.gd targets()).
 			enemy.player = team.nearest(enemy.position)
+			enemy.team = team
 	if encounter not in ["approach", "cleared"]: return
 	var left := front.position.x
 	var span := get_viewport_rect().size.x * 0.78

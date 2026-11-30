@@ -66,17 +66,20 @@ func _physics_process(dt: float) -> void:
 		sprite.flip_h=dx>0
 	elif current in ["slam","stomp"]:
 		var reach := 175.0 if current == "slam" else 95.0
-		if absf(player.position.x-position.x)<reach and player.position.y>position.y-42 and player.position.y<position.y+30:
-			player.damage(position.x)
+		for target in targets():
+			if absf(target.position.x-position.x)<reach and target.position.y>position.y-42 and target.position.y<position.y+30:
+				target.damage(position.x)
 	elif current == "sweep":
-		var dx := (player.position.x-position.x)*direction
-		if dx>-30 and dx<215 and player.position.y>position.y-58 and player.position.y<position.y+30:
-			player.damage(position.x)
-	if hurtbox.overlaps_body(player):
-		if player.velocity.y>120 and player.position.y<position.y-115:
+		for target in targets():
+			var dx := (target.position.x-position.x)*direction
+			if dx>-30 and dx<215 and target.position.y>position.y-58 and target.position.y<position.y+30:
+				target.damage(position.x)
+	for target in targets():
+		if not hurtbox.overlaps_body(target): continue
+		if target.velocity.y>120 and target.position.y<position.y-115:
 			take_hit()
-			player.velocity.y=-440
-		elif not vulnerable(): player.damage(position.x)
+			target.velocity.y=-440
+		elif not vulnerable(): target.damage(position.x)
 	queue_redraw()
 
 func _enter_state(index: int) -> void:

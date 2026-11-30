@@ -495,10 +495,13 @@ func _tick_threats(dt: float) -> void:
 			var desired: Vector2=(team.nearest(b.node.position).position-b.node.position).normalized()*260
 			b.velocity=b.velocity.lerp(desired,minf(1,dt*1.8))
 		b.node.position+=b.velocity*dt;b.life-=dt
-		var target := team.nearest(b.node.position)
-		var offset: Vector2=b.node.position-target.position
-		var contact: bool=absf(offset.x)<30 and absf(offset.y)<26 and target.height<38
-		if contact: target.take_hit(b.node.position-b.velocity*.1,b.status)
+		var contact := false
+		for target in team.members:
+			var offset: Vector2=b.node.position-target.position
+			if target.hp>0 and absf(offset.x)<30 and absf(offset.y)<26 and target.height<38:
+				target.take_hit(b.node.position-b.velocity*.1,b.status)
+				contact = true
+				break
 		if contact or b.life<=0 or absf(b.node.position.x-room_start()-640)>820:
 			b.node.queue_free();bullets.remove_at(i)
 	for i in range(warnings.size()-1,-1,-1):

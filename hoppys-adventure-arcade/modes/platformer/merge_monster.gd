@@ -26,8 +26,9 @@ func _physics_process(dt: float) -> void:
 	elif phase < 2.8:
 		attack_name = "SLAM"
 		sprite.play("slam")
-		if absf(player.position.x - position.x) < 230 and player.position.y > position.y - 40:
-			player.damage(position.x)
+		for target in targets():
+			if absf(target.position.x - position.x) < 230 and target.position.y > position.y - 40:
+				target.damage(position.x)
 	elif phase < 3.6:
 		attack_name = "RECOVERING"
 		sprite.play("idle")
@@ -44,8 +45,8 @@ func _physics_process(dt: float) -> void:
 				fired.emit(position + Vector2(0, -90), aim.rotated(angle))
 	queue_redraw()
 	# Bay Area Blitz has no stomping: only a swipe hurts a bug; touching one, from any side, hurts Hoppy.
-	if hurtbox.overlaps_body(player):
-		player.damage(position.x)
+	for target in targets():
+		if hurtbox.overlaps_body(target): target.damage(position.x)
 func take_hit() -> void:
 	if active:
 		super.take_hit()
