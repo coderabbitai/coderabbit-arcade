@@ -22,8 +22,8 @@ const SMOKE_FLAG := "--smoke-routes"
 const SMOKE_FRAMES := 30
 ## Booth mode (`<game> -- --booth`) is for unattended kiosks: the game runs fullscreen, the hub
 ## offers no way to quit and shows the booth QR code, and after IDLE_SECONDS without input any route
-## returns to the hub, whose rotating previews are the attract screen. `--route=<name>` opens a route at launch, with or
-## without --booth. Both are off unless passed.
+## returns to the hub, whose rotating previews are the attract screen. `--route=<name>` opens a
+## route at launch, with or without --booth. Both are off unless passed.
 const BOOTH_FLAG := "--booth"
 const ROUTE_PREFIX := "--route="
 const IDLE_SECONDS := 90.0
