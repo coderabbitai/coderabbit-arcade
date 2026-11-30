@@ -38,6 +38,12 @@ func _ready() -> void:
 	key.process_mode = Node.PROCESS_MODE_PAUSABLE
 	key.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(key)
+	if not LowGpu.keep_omni_lights():
+		# Low-GPU mode (app/low_gpu.gd): each omni light adds lighting work to every pixel it reaches,
+		# so ambient light stands in for the two fill lights.
+		key.visible = false
+		starship.deck_light.visible = false
+		_environment.ambient_light_energy += LowGpu.OMNI_AMBIENT
 	set_pursuit(_pursuit)
 	starship.sync(_offset,_clock,global_transform,boss_arena,0.0)
 

@@ -12,6 +12,7 @@ var _pillar_material: ShaderMaterial
 var _rack_batches: Array[MultiMesh] = []
 var _racks: MultiMesh
 const Atlas = preload("res://scenes/runner/environment/hifi/wall_atlas.gd")
+const LowGpu = preload("res://app/low_gpu.gd")
 @export_range(0.25, 1.0, 0.05) var retro_scale := 0.5
 var phase: StringName = &"idle"
 var boss_arena := false
@@ -60,6 +61,7 @@ func _ready() -> void:
 	var env := WorldEnvironment.new()
 	env.name = "Env"
 	_environment = Materials.environment()
+	LowGpu.apply_environment(_environment)
 	env.environment = _environment
 	add_child(env)
 	_sun = DirectionalLight3D.new()
@@ -322,14 +324,16 @@ func _apply_retro_scale() -> void:
 	if not _scaling_owners.has(viewport_id):
 		_scaling_owners[viewport_id] = []
 	var owners: Array = _scaling_owners[viewport_id]
+	# Low-GPU mode (app/low_gpu.gd) may render the 3D smaller still.
+	var applied := LowGpu.render_scale(retro_scale)
 	owners.append({
 		"id": get_instance_id(),
 		"previous_scale": _viewport.scaling_3d_scale,
 		"previous_mode": _viewport.scaling_3d_mode,
-		"applied_scale": retro_scale,
+		"applied_scale": applied,
 	})
 	_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	_viewport.scaling_3d_scale = retro_scale
+	_viewport.scaling_3d_scale = applied
 	_scaling_registered = true
 
 func _exit_tree() -> void:
