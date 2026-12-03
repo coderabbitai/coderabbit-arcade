@@ -28,6 +28,15 @@ class Packaging(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "index.wasm"):
                 export_game.package(target, stage / "index.html", artifact)
 
+    def test_web_preset_leaves_out_art_masters(self):
+        """The browser download must not carry the */sources/ generation masters no game loads."""
+        presets = (export_game.PROJECT / "export_presets.cfg").read_text(encoding="utf-8")
+        web = presets[presets.index('name="Web"'):]
+        web = web[:web.index("[preset.", 1)] if "[preset." in web[1:] else web
+        exclude = next(line for line in web.splitlines() if line.startswith("exclude_filter="))
+        for pattern in ("tests/*", "*/dev/*", "*/sources/*", "*/source/*"):
+            self.assertIn(pattern, exclude)
+
     def test_desktop_companion_files_and_executable_mode(self):
         target = next(t for t in export_game.TARGETS if t.platform == "linux")
         with tempfile.TemporaryDirectory() as tmp:

@@ -150,10 +150,14 @@ func go(route: String, reason := "menu") -> bool:
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	busy = false
 	return error == OK
-## Visitors can't quit a booth from the menu; staff close the window instead (force = true).
+## Visitors can't quit a booth from the menu (staff close the window instead, force = true), and a
+## browser tab has nothing to quit: the hub shows no Quit Game in either case.
+func quit_hidden() -> bool:
+	return booth or OS.has_feature("web")
+
 ## A forced quit wins even mid-transition: auto_accept_quit is off, so nothing else would close.
 func quit_game(force := false) -> void:
-	if booth and not force:
+	if quit_hidden() and not force:
 		return
 	if busy and not force:
 		return
