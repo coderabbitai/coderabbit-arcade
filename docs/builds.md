@@ -6,6 +6,7 @@ Playable builds come from `tools/build/export_game.py`, both locally and in the 
 
 | You want | Where |
 |---|---|
+| To play in a browser | **[coderabbitai.github.io/coderabbit-arcade](https://coderabbitai.github.io/coderabbit-arcade/)**: the Web build of the latest `main`, published by the workflow's `deploy-pages` job. |
 | A specific release | **Releases**. Tag `v<version>` and the workflow publishes macOS, Windows, Linux and Web zips as a prerelease. |
 | The latest `main` | **Actions → Build →** the newest run on `main` → **Artifacts**. Kept for 30 days. |
 | A pull request's build | Add the `preview-build` label to the PR; the run's artifacts are kept for 7 days. Every PR is export-checked either way. |
@@ -20,7 +21,11 @@ Each platform is its own artifact: `hoppys-adventure-arcade-macos`, `-windows`, 
   ```
 - **Windows** (x86_64): unzip and run `HoppysAdventureArcade.exe`. SmartScreen may ask you to confirm (**More info → Run anyway**), because the build isn't code-signed.
 - **Linux** (x86_64): unzip and run `./HoppysAdventureArcade.x86_64` (use `chmod +x HoppysAdventureArcade.x86_64` if your unzip tool drops executable permissions).
-- **Web**: extract the whole zip, run `python3 -m http.server 8000 --bind 127.0.0.1` in that folder, and open `http://localhost:8000`. Opening `index.html` directly will not work. For shared hosting, serve the entire folder over HTTPS. This is a single-threaded WebGL 2 build, so it does not need cross-origin isolation headers. Click the game to enable audio. See [Godot's Web export documentation](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html).
+- **Web**: extract the whole zip, run `python3 -m http.server 8000 --bind 127.0.0.1` in that folder, and open `http://localhost:8000`. Opening `index.html` directly will not work. For shared hosting, serve the entire folder over HTTPS. This is a single-threaded WebGL 2 build, so it does not need cross-origin isolation headers, which is what lets GitHub Pages host it. Click the game to enable audio. The hub has no Quit Game button in a browser. See [Godot's Web export documentation](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html).
+
+## Play it on the web
+
+Every push to `main` runs the `deploy-pages` job after `export`: it unpacks the Web zip from that run and deploys it to GitHub Pages at <https://coderabbitai.github.io/coderabbit-arcade/>. **Actions → Build → Run workflow** on `main` redeploys the same way. The repository's Pages source must be **GitHub Actions** (Settings → Pages) or the deployment is refused. The Web preset leaves out the `*/sources/*` and `*/source/*` generation masters, which no game loads, so the download is roughly half the size of the desktop builds' resources; it still needs a few hundred megabytes of patience on a slow link, and the page shows Godot's progress bar meanwhile. Scores and settings persist in the browser's storage for that site.
 
 ## Run it at a booth
 
@@ -90,8 +95,8 @@ python3 tools/build/export_game.py --preset macOS --smoke
 - **Actions → Build → Run workflow** on a branch creates downloadable Actions artifacts only. Select an existing `v*` tag to build and release that tag. The workflow must be present on the default branch for the manual button to appear.
 - No custom repository secrets or variables are required. The release job uses the automatic `GITHUB_TOKEN` with `contents: write`; repository/organization policy must allow GitHub Actions and that permission. Signing certificates and Apple notarization credentials are intentionally not configured for these playtest builds.
 - Blank `export_path` fields are intentional: the build script supplies absolute staging paths. Preset names must remain `macOS`, `Windows Desktop`, `Linux`, and `Web`.
-- CI smoke-tests the packaged Linux game. Web packaging checks that HTML, JavaScript, WebAssembly, and PCK files are present, but browser gameplay is not automated. Playtest each platform before promoting a prerelease.
+- CI smoke-tests the packaged Linux game. Web packaging checks that HTML, JavaScript, WebAssembly, and PCK files are present; browser gameplay is not automated, so play the Pages build (all six games, including the 3D runner, were checked by hand in a WebGL 2 browser when Pages went live). Playtest each platform before promoting a prerelease.
 
 ## What the exports leave out
 
-`tests/`, every `*/dev/*` preview scene and the `capture_*.gd` screenshot scripts. JSON manifests are included explicitly because the game reads them with `FileAccess`. Upgrading Godot means updating `godot.lock.json` (version, SHA-512 values from the release's `SHA512-SUMS.txt`) along with `project.godot`.
+`tests/`, every `*/dev/*` preview scene and the `capture_*.gd` screenshot scripts; the Web export also leaves out the `*/sources/*` and `*/source/*` art masters (`tools/build/test_exports.py` checks that filter). JSON manifests are included explicitly because the game reads them with `FileAccess`. Upgrading Godot means updating `godot.lock.json` (version, SHA-512 values from the release's `SHA512-SUMS.txt`) along with `project.godot`.

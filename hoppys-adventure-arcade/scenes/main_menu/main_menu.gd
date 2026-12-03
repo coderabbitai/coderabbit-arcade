@@ -14,7 +14,7 @@ const BOOTH_QR_POSITION := Vector2(841, 30)
 @onready var hoppy = $Interface/Hoppy
 var ui: Control
 ## The six game tiles in grid order, then Settings, Quit Game and Credits. Booth mode has no Quit
-## Game: staff close the window instead.
+## Game (staff close the window instead), nor does the web build (the tab is the window).
 var buttons: Array[Button] = []
 var tiles: Array[Button] = []
 var utilities: Array[Button] = []
@@ -99,7 +99,7 @@ func _ready() -> void:
 	# Wider than the focus arrow's 25 px reach, so it never sits on the neighbouring button.
 	utility_row.add_theme_constant_override("separation", 28)
 	ui.add_child(utility_row)
-	for text in ["Settings"] if AppRouter.booth else ["Settings", "Quit Game"]:
+	for text in ["Settings"] if AppRouter.quit_hidden() else ["Settings", "Quit Game"]:
 		var button := Style.button(text, 46)
 		button.custom_minimum_size.x = 160
 		utility_row.add_child(button)
@@ -208,7 +208,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if modal:
 			_close_modal()
-		elif not AppRouter.booth:
+		elif not AppRouter.quit_hidden():
 			_open_quit(utilities[1])
 		get_viewport().set_input_as_handled()
 
