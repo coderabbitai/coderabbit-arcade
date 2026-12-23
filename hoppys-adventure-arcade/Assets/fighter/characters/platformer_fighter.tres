@@ -1,0 +1,316 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://Assets/Character/Hoppy/2D/hoppy-sprite-pack/hoppy/platformer.png" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/Character/Hoppy/2D/hoppy-sprite-pack/hoppy/brawler.png" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/fighter/characters/platformer_fighter.png" id="3"]
+
+[sub_resource type="AtlasTexture" id="platformer_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_1"]
+atlas = ExtResource("1")
+region = Rect2(96, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_2"]
+atlas = ExtResource("1")
+region = Rect2(192, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_3"]
+atlas = ExtResource("1")
+region = Rect2(288, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_4"]
+atlas = ExtResource("1")
+region = Rect2(384, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_5"]
+atlas = ExtResource("1")
+region = Rect2(480, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_6"]
+atlas = ExtResource("1")
+region = Rect2(0, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_7"]
+atlas = ExtResource("1")
+region = Rect2(96, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_8"]
+atlas = ExtResource("1")
+region = Rect2(192, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_9"]
+atlas = ExtResource("1")
+region = Rect2(288, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_10"]
+atlas = ExtResource("1")
+region = Rect2(384, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_11"]
+atlas = ExtResource("1")
+region = Rect2(480, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_12"]
+atlas = ExtResource("2")
+region = Rect2(0, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_13"]
+atlas = ExtResource("2")
+region = Rect2(96, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_14"]
+atlas = ExtResource("2")
+region = Rect2(192, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_15"]
+atlas = ExtResource("2")
+region = Rect2(288, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_16"]
+atlas = ExtResource("2")
+region = Rect2(384, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_17"]
+atlas = ExtResource("2")
+region = Rect2(480, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_18"]
+atlas = ExtResource("1")
+region = Rect2(0, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_19"]
+atlas = ExtResource("1")
+region = Rect2(96, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_20"]
+atlas = ExtResource("1")
+region = Rect2(192, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_21"]
+atlas = ExtResource("1")
+region = Rect2(288, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_22"]
+atlas = ExtResource("1")
+region = Rect2(384, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_23"]
+atlas = ExtResource("1")
+region = Rect2(480, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_24"]
+atlas = ExtResource("2")
+region = Rect2(0, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_25"]
+atlas = ExtResource("2")
+region = Rect2(96, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_26"]
+atlas = ExtResource("2")
+region = Rect2(192, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_27"]
+atlas = ExtResource("2")
+region = Rect2(288, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_28"]
+atlas = ExtResource("2")
+region = Rect2(384, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="brawler_29"]
+atlas = ExtResource("2")
+region = Rect2(480, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_0"]
+atlas = ExtResource("3")
+region = Rect2(0, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_1"]
+atlas = ExtResource("3")
+region = Rect2(96, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_2"]
+atlas = ExtResource("3")
+region = Rect2(192, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_3"]
+atlas = ExtResource("3")
+region = Rect2(288, 0, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_4"]
+atlas = ExtResource("3")
+region = Rect2(0, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_5"]
+atlas = ExtResource("3")
+region = Rect2(96, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_6"]
+atlas = ExtResource("3")
+region = Rect2(192, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_7"]
+atlas = ExtResource("3")
+region = Rect2(288, 96, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_8"]
+atlas = ExtResource("3")
+region = Rect2(0, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_9"]
+atlas = ExtResource("3")
+region = Rect2(96, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_10"]
+atlas = ExtResource("3")
+region = Rect2(192, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_11"]
+atlas = ExtResource("3")
+region = Rect2(288, 192, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_24"]
+atlas = ExtResource("1")
+region = Rect2(0, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_25"]
+atlas = ExtResource("1")
+region = Rect2(96, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_26"]
+atlas = ExtResource("1")
+region = Rect2(192, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_27"]
+atlas = ExtResource("1")
+region = Rect2(288, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_28"]
+atlas = ExtResource("1")
+region = Rect2(384, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_29"]
+atlas = ExtResource("1")
+region = Rect2(480, 384, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_30"]
+atlas = ExtResource("1")
+region = Rect2(0, 480, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_31"]
+atlas = ExtResource("1")
+region = Rect2(96, 480, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_32"]
+atlas = ExtResource("1")
+region = Rect2(192, 480, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_33"]
+atlas = ExtResource("1")
+region = Rect2(288, 480, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_34"]
+atlas = ExtResource("1")
+region = Rect2(384, 480, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="platformer_35"]
+atlas = ExtResource("1")
+region = Rect2(480, 480, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_12"]
+atlas = ExtResource("3")
+region = Rect2(0, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_13"]
+atlas = ExtResource("3")
+region = Rect2(96, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_14"]
+atlas = ExtResource("3")
+region = Rect2(192, 288, 96, 96)
+
+
+[sub_resource type="AtlasTexture" id="fighter_15"]
+atlas = ExtResource("3")
+region = Rect2(288, 288, 96, 96)
+
+
+[resource]
+animations = [
+{"name": &"idle", "speed": 8.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("platformer_0")}, {"duration": 1.0, "texture": SubResource("platformer_1")}, {"duration": 1.0, "texture": SubResource("platformer_2")}, {"duration": 1.0, "texture": SubResource("platformer_3")}, {"duration": 1.0, "texture": SubResource("platformer_4")}, {"duration": 1.0, "texture": SubResource("platformer_5")}]},
+{"name": &"move", "speed": 12.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("platformer_6")}, {"duration": 1.0, "texture": SubResource("platformer_7")}, {"duration": 1.0, "texture": SubResource("platformer_8")}, {"duration": 1.0, "texture": SubResource("platformer_9")}, {"duration": 1.0, "texture": SubResource("platformer_10")}, {"duration": 1.0, "texture": SubResource("platformer_11")}]},
+{"name": &"light_1", "speed": 16.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("brawler_12")}, {"duration": 1.0, "texture": SubResource("brawler_13")}, {"duration": 1.0, "texture": SubResource("brawler_14")}, {"duration": 1.0, "texture": SubResource("brawler_15")}, {"duration": 1.0, "texture": SubResource("brawler_16")}, {"duration": 1.0, "texture": SubResource("brawler_17")}]},
+{"name": &"light_2", "speed": 14.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("platformer_18")}, {"duration": 1.0, "texture": SubResource("platformer_19")}, {"duration": 1.0, "texture": SubResource("platformer_20")}, {"duration": 1.0, "texture": SubResource("platformer_21")}, {"duration": 1.0, "texture": SubResource("platformer_22")}, {"duration": 1.0, "texture": SubResource("platformer_23")}]},
+{"name": &"light_3", "speed": 14.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("brawler_24")}, {"duration": 1.0, "texture": SubResource("brawler_25")}, {"duration": 1.0, "texture": SubResource("brawler_26")}, {"duration": 1.0, "texture": SubResource("brawler_27")}, {"duration": 1.0, "texture": SubResource("brawler_28")}, {"duration": 1.0, "texture": SubResource("brawler_29")}]},
+{"name": &"heavy", "speed": 7.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_0")}, {"duration": 1.0, "texture": SubResource("fighter_1")}, {"duration": 1.0, "texture": SubResource("fighter_2")}, {"duration": 1.0, "texture": SubResource("fighter_3")}]},
+{"name": &"special_1", "speed": 10.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_4")}, {"duration": 1.0, "texture": SubResource("fighter_5")}, {"duration": 1.0, "texture": SubResource("fighter_5")}, {"duration": 1.0, "texture": SubResource("fighter_3")}]},
+{"name": &"special_2", "speed": 8.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_6")}, {"duration": 1.0, "texture": SubResource("fighter_6")}, {"duration": 1.0, "texture": SubResource("fighter_7")}, {"duration": 1.0, "texture": SubResource("fighter_7")}, {"duration": 1.0, "texture": SubResource("fighter_3")}]},
+{"name": &"block_enter", "speed": 12.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_8")}, {"duration": 1.0, "texture": SubResource("fighter_9")}]},
+{"name": &"block_hold", "speed": 1.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("fighter_9")}]},
+{"name": &"block_exit", "speed": 12.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_8")}, {"duration": 1.0, "texture": SubResource("fighter_3")}]},
+{"name": &"guard_break", "speed": 1.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_10")}]},
+{"name": &"dodge", "speed": 10.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_11")}, {"duration": 1.0, "texture": SubResource("fighter_11")}, {"duration": 1.0, "texture": SubResource("fighter_3")}]},
+{"name": &"hit", "speed": 12.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("platformer_24")}, {"duration": 1.0, "texture": SubResource("platformer_25")}, {"duration": 1.0, "texture": SubResource("platformer_26")}, {"duration": 1.0, "texture": SubResource("platformer_27")}, {"duration": 1.0, "texture": SubResource("platformer_28")}, {"duration": 1.0, "texture": SubResource("platformer_29")}]},
+{"name": &"ko", "speed": 9.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("platformer_30")}, {"duration": 1.0, "texture": SubResource("platformer_31")}, {"duration": 1.0, "texture": SubResource("platformer_32")}, {"duration": 1.0, "texture": SubResource("platformer_33")}, {"duration": 1.0, "texture": SubResource("platformer_34")}, {"duration": 1.0, "texture": SubResource("platformer_35")}]},
+{"name": &"respawn", "speed": 6.0, "loop": false, "frames": [{"duration": 1.0, "texture": SubResource("fighter_12")}, {"duration": 1.0, "texture": SubResource("fighter_13")}]},
+{"name": &"victory", "speed": 4.0, "loop": true, "frames": [{"duration": 1.0, "texture": SubResource("fighter_14")}, {"duration": 1.0, "texture": SubResource("fighter_15")}]}
+]

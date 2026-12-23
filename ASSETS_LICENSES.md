@@ -37,6 +37,7 @@ These assets were made for this project, either by hand, by procedure, or with i
 
 | Asset | Path | Notes | Status |
 |---|---|---|---|
+| Fighter first-playtest asset pack | `fighter/` and `scenes/fighter/assets/` | 16 built-in image-generated key poses with exact prompt and master in `fighter/sources/`; read-only Hoppy sprite/model and Bay Area backdrop and lamp references, derivative animation resources, rendered portraits, and MIT procedural scene/effect/HUD code. Audio catalog references existing CC0 effects and licensed Bay Area music without copying or remixing. See `fighter/README.md`. | ⚠️ generated art and character derivatives retain brand sign-off and unresolved project asset terms |
 | Hoppy 2D sprite pack | `Character/Hoppy/2D/hoppy-sprite-pack/` | Generated from internal comic references | ⚠️ brand sign-off |
 | Hoppy brawler combat supplement | `code-city-brawl-player/` | Image generation; exact combat and victory prompts in `PROMPT.md`, untouched masters `source.png` and `victory-source.png`, reproducible atlas packing in `tools/build_hoppy_brawler.py` | ⚠️ brand sign-off and project asset terms |
 | Hoppy armed supplement | `hoppy-armed/` | Built-in image generation; exact prompts in each mode's `PROMPTS.md` / `refinements.json`, untouched masters in `sources/`, deterministic packing in `tools/build_hoppy_armed.py`. See its [`README.md`](hoppys-adventure-arcade/Assets/hoppy-armed/README.md). | ⚠️ brand sign-off and project asset terms |

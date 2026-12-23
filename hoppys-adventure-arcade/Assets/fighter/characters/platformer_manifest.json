@@ -1,0 +1,427 @@
+{
+  "frame_size": [
+    96,
+    96
+  ],
+  "pivot": [
+    48,
+    88
+  ],
+  "height_m": 2.0,
+  "clips": {
+    "idle": {
+      "source_sheet": "platformer",
+      "source_clip": "idle",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8,
+      "loop": true
+    },
+    "move": {
+      "source_sheet": "platformer",
+      "source_clip": "run",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 12,
+      "loop": true
+    },
+    "light_1": {
+      "source_sheet": "brawler",
+      "source_clip": "jab",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "light_2": {
+      "source_sheet": "platformer",
+      "source_clip": "attack",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "light_3": {
+      "source_sheet": "brawler",
+      "source_clip": "spin_kick",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 14,
+      "loop": false
+    },
+    "heavy": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 7,
+      "loop": false
+    },
+    "special_1": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        4,
+        5,
+        5,
+        3
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "special_2": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        6,
+        6,
+        7,
+        7,
+        3
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "block_enter": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        8,
+        9
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "block_hold": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        9
+      ],
+      "fps": 1,
+      "loop": true
+    },
+    "block_exit": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        8,
+        3
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "guard_break": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        10
+      ],
+      "fps": 1,
+      "loop": false
+    },
+    "dodge": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        11,
+        11,
+        3
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "hit": {
+      "source_sheet": "platformer",
+      "source_clip": "hurt",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "ko": {
+      "source_sheet": "platformer",
+      "source_clip": "death",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 9,
+      "loop": false
+    },
+    "respawn": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        12,
+        13
+      ],
+      "fps": 6,
+      "loop": false
+    },
+    "victory": {
+      "source_sheet": "fighter",
+      "source_clip": "",
+      "frames": [
+        14,
+        15
+      ],
+      "fps": 4,
+      "loop": true
+    }
+  },
+  "packing": [
+    {
+      "cell": 0,
+      "window": [
+        106,
+        51,
+        226,
+        277
+      ],
+      "packed_size": [
+        35,
+        66
+      ]
+    },
+    {
+      "cell": 1,
+      "window": [
+        73,
+        59,
+        250,
+        277
+      ],
+      "packed_size": [
+        51,
+        63
+      ]
+    },
+    {
+      "cell": 2,
+      "window": [
+        69,
+        96,
+        238,
+        277
+      ],
+      "packed_size": [
+        49,
+        53
+      ]
+    },
+    {
+      "cell": 3,
+      "window": [
+        64,
+        51,
+        188,
+        277
+      ],
+      "packed_size": [
+        36,
+        66
+      ]
+    },
+    {
+      "cell": 4,
+      "window": [
+        96,
+        94,
+        240,
+        266
+      ],
+      "packed_size": [
+        42,
+        50
+      ]
+    },
+    {
+      "cell": 5,
+      "window": [
+        73,
+        79,
+        246,
+        266
+      ],
+      "packed_size": [
+        50,
+        54
+      ]
+    },
+    {
+      "cell": 6,
+      "window": [
+        74,
+        68,
+        204,
+        266
+      ],
+      "packed_size": [
+        38,
+        58
+      ]
+    },
+    {
+      "cell": 7,
+      "window": [
+        64,
+        50,
+        232,
+        266
+      ],
+      "packed_size": [
+        49,
+        63
+      ]
+    },
+    {
+      "cell": 8,
+      "window": [
+        92,
+        40,
+        242,
+        266
+      ],
+      "packed_size": [
+        44,
+        66
+      ]
+    },
+    {
+      "cell": 9,
+      "window": [
+        86,
+        44,
+        237,
+        266
+      ],
+      "packed_size": [
+        44,
+        65
+      ]
+    },
+    {
+      "cell": 10,
+      "window": [
+        53,
+        48,
+        242,
+        266
+      ],
+      "packed_size": [
+        55,
+        63
+      ]
+    },
+    {
+      "cell": 11,
+      "window": [
+        61,
+        91,
+        242,
+        266
+      ],
+      "packed_size": [
+        53,
+        51
+      ]
+    },
+    {
+      "cell": 12,
+      "window": [
+        93,
+        101,
+        242,
+        264
+      ],
+      "packed_size": [
+        43,
+        47
+      ]
+    },
+    {
+      "cell": 13,
+      "window": [
+        88,
+        43,
+        228,
+        264
+      ],
+      "packed_size": [
+        41,
+        64
+      ]
+    },
+    {
+      "cell": 14,
+      "window": [
+        59,
+        33,
+        228,
+        264
+      ],
+      "packed_size": [
+        49,
+        67
+      ]
+    },
+    {
+      "cell": 15,
+      "window": [
+        60,
+        33,
+        232,
+        264
+      ],
+      "packed_size": [
+        50,
+        67
+      ]
+    }
+  ]
+}

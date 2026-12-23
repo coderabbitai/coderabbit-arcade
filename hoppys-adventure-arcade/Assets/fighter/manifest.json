@@ -1,0 +1,103 @@
+{
+  "scope": "Side-view movement test and pose review; no combat simulation",
+  "source_revision": "12b667852a9381064977419b863bfa4fa84f262d",
+  "source_assets": [
+    {
+      "path": "Assets/Character/Hoppy/2D/hoppy-sprite-pack/hoppy/platformer.png",
+      "sha256": "3e3950018d0606a30a7b2d88a69ae8d881416250a01518de78a410404a26b536"
+    },
+    {
+      "path": "Assets/Character/Hoppy/2D/hoppy-sprite-pack/hoppy/brawler.png",
+      "sha256": "1a5447666be0b6657c2b062ffcb905fd2f0f0d209c418246f8689c51dcee2c43"
+    },
+    {
+      "path": "Assets/runner/hoppy_hero/hoppy_hero.glb",
+      "sha256": "5d279ed72bc83bd5948fc81723df76c0658fd68f410b3e04f7c7fd2e2b387c55"
+    },
+    {
+      "path": "Assets/bay-area-blitz-assets-only/bay_area/backdrop.png",
+      "sha256": "af343c8d45fe0a1daa919525d087688dba807581feefdd3966e47710a3656530"
+    },
+    {
+      "path": "Assets/bay-area-blitz-assets-only/individual/street_kit/street_lamp.png",
+      "sha256": "88b63c0002f74522b766910cb537d2c51a7279e006728543b170e293c90287ca"
+    },
+    {
+      "path": "Assets/Character/Hoppy/2D/hoppy-sprite-pack/hoppy/platformer.tres",
+      "sha256": "08333ae743e522881f67dd08bb7da77cb94484bc3f5b7604dff571d30d69a084"
+    }
+  ],
+  "new_art": {
+    "master": "sources/platformer_fighter_master.png",
+    "atlas": "characters/platformer_fighter.png",
+    "key_poses": 16,
+    "prompt": "sources/PROMPTS.md",
+    "tool": "built-in image_gen"
+  },
+  "fighters": {
+    "platformer": {
+      "scene": "platformer_hoppy.tscn",
+      "animation_resource": "characters/platformer_fighter.tres",
+      "portrait": "characters/platformer_portrait.png"
+    },
+    "runner": {
+      "scene": "runner_hoppy.tscn",
+      "animation_resource": "characters/runner_combat.tres",
+      "portrait": "characters/runner_portrait.png"
+    }
+  },
+  "arena": {
+    "scene": "bay_plaza.tscn",
+    "floor_m": [
+      22,
+      5
+    ],
+    "spawns": 4,
+    "respawn_candidates": 6,
+    "hazards": false,
+    "items": false,
+    "movement_plane": "XY at Z=0",
+    "raised_platforms": 3,
+    "platform_heights_m": [
+      2.8,
+      2.8,
+      5.6
+    ],
+    "movement_slots": 2
+  },
+  "effects": [
+    "hit",
+    "block",
+    "guard_break",
+    "dodge",
+    "commit_dash",
+    "review_burst",
+    "lane_switch",
+    "momentum_kick",
+    "respawn",
+    "stock_loss"
+  ],
+  "expansion": {
+    "fighters": [
+      "Beat’em Up Hoppy",
+      "Superhero Hoppy",
+      "Grand Merge Conflict / Merge Conflict Monster identity unresolved",
+      "Deprecated API",
+      "AI SLOP Monster"
+    ],
+    "arenas": [
+      "Orbital Ops",
+      "The Enchanted Repo",
+      "The Codebase Corridor",
+      "CLI/IDE District",
+      "Security Sector",
+      "Git Repository HQ"
+    ],
+    "status": "deferred until first-slice playtest; existing sources retained"
+  },
+  "optional_pickup_sources": {
+    "coffee_cup": "res://Assets/bay-area-blitz-assets-only/individual/pickups/coffee.png",
+    "approve_shield": "res://Assets/bay-area-blitz-assets-only/individual/pickups/approve_shield.png",
+    "lgtm_boost": "res://Assets/bay-area-blitz-assets-only/individual/pickups/lgtm_boost.png"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "license": "CC0; original INFO.txt remains adjacent to shared source files",
+  "max_impact_voices_proposal": 4,
+  "cues": {
+    "attack_startup": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Melee/sfx_wpn_dagger.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "normal"
+    },
+    "hit": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Impacts/sfx_sounds_impact1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "normal"
+    },
+    "block": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Impacts/sfx_sounds_impact13.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "normal"
+    },
+    "guard_break": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_damage1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "normal"
+    },
+    "dodge": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Movement/Portals and Transitions/sfx_movement_portal1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "normal"
+    },
+    "special_ready": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "normal"
+    },
+    "hazard_warning": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Alarms/Alarms/sfx_alarm_loop1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "high"
+    },
+    "stock_loss": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Negative Sounds/sfx_sounds_error1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "high"
+    },
+    "countdown": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Simple Bleeps/sfx_sounds_Blip1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "high"
+    },
+    "victory": {
+      "resource": "res://Assets/Audio/The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Fanfares/sfx_sounds_fanfare1.wav",
+      "bus": "SFX",
+      "status": "reuse candidate; listening and four-player mix QA pending",
+      "priority": "normal"
+    }
+  },
+  "music": {
+    "resource": "res://Assets/Audio/Platformer/Bay Area Blitz/bay_area_blitz_level.ogg",
+    "status": "existing unmodified temporary bed; no verified remix stems in this pass",
+    "bus": "Music"
+  },
+  "remix_and_final_minute_layer": "deferred pending source stems and remix approval"
+}
