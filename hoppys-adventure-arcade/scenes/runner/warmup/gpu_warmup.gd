@@ -43,6 +43,8 @@ const FX_SIGNALS: Array[StringName] = [&"boss_attack_planned", &"boss_attack_tel
 const Vignette = preload("res://scenes/runner/shaders/vignette.gdshader")
 const Scanline = preload("res://scenes/runner/shaders/scanline_portrait.gdshader")
 const PostGrade = preload("res://scenes/runner/shaders/post_grade.gdshader")
+const PostGradeLite = preload("res://scenes/runner/shaders/post_grade_lite.gdshader")
+const LowGpu = preload("res://app/low_gpu.gd")
 ## Frame 1 compiles draw and particle-process shaders, frame 2 draws particles that emitted.
 const FRAMES := 2
 ## Copies of each batch sit at these distances down the track from Hoppy, so every light
@@ -567,7 +569,9 @@ func _canvas() -> void:
 	var swatch := GradientTexture2D.new()
 	swatch.width = 8
 	swatch.height = 8
-	for shader: Shader in [Vignette, Scanline, PostGrade]:
+	# Low-GPU mode's lite grade (app/low_gpu.gd) replaces the screen-reading one.
+	var grade: Shader = PostGradeLite if LowGpu.post_mode() == "lite" else PostGrade
+	for shader: Shader in [Vignette, Scanline, grade]:
 		for textured in [false, true]:
 			var rect: Control = TextureRect.new() if textured else ColorRect.new()
 			if textured: rect.set(&"texture", swatch)

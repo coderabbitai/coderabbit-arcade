@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## A single Compatibility post draw. Mount above world and below ungraded UI (layer > 9).
 const PostGrade = preload("res://scenes/runner/shaders/post_grade.gdshader")
+const PostGradeLite = preload("res://scenes/runner/shaders/post_grade_lite.gdshader")
+const LowGpu = preload("res://app/low_gpu.gd")
 const DEFAULT_SETTINGS := {"grade": true, "grain": true, "vignette": true, "pursuit": false, "aberration": true, "letterbox": true, "speed": true, "bloom_lift": true}
 var settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var material := ShaderMaterial.new()
@@ -31,7 +33,10 @@ func _init() -> void:
 	layer = 9
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	material.shader = PostGrade
+	# Low-GPU mode (app/low_gpu.gd) swaps in the overlay without a screen read, or hides the pass.
+	var post := LowGpu.post_mode()
+	material.shader = PostGradeLite if post == "lite" else PostGrade
+	screen.visible = post != "off"
 	screen.name = "PostPass"
 	screen.material = material
 	screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
