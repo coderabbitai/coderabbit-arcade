@@ -22,6 +22,12 @@ var _hint: Label
 
 
 func _ready() -> void:
+	configure(OS.get_cmdline_user_args())
+
+
+func configure(arguments: PackedStringArray) -> void:
+	if roster or not arguments.has("--local-coop"):
+		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 95
 	_notice = Label.new()
@@ -120,7 +126,7 @@ func _lost(_role: StringName, _device: int) -> void:
 
 ## Called when another modal hands the pause back while a seat is still missing.
 func hold_for_reconnect() -> bool:
-	if not _notice.visible: return false
+	if not _notice or not _notice.visible: return false
 	_owned_pause = true
 	return true
 

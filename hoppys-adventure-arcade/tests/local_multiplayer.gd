@@ -59,6 +59,14 @@ func visit(route: String) -> void:
 func run() -> void:
 	party = root.get_node("LocalParty")
 	router = root.get_node("AppRouter")
+	if not OS.get_cmdline_user_args().has("--local-coop"):
+		party.configure(PackedStringArray(["--booth", "--local-coop=false"]))
+		await visit("hub")
+		tap(2, JOY_BUTTON_LEFT_STICK)
+		check(party.roster == null and party.size == 0, "Neither ordinary nor booth launch opts into co-op")
+		check(not party.hold_for_reconnect(), "Solo play cannot inherit a party pause")
+		party.configure(PackedStringArray(["--local-coop"]))
+	check(party.roster != null, "The explicit launch option installs party input")
 	party.use_hardware(pads)
 	await visit("hub")
 	for id in IDS: plug(id)

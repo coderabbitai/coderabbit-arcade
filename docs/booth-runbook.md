@@ -99,6 +99,8 @@ tools/booth/macos/setup.sh --undo --apply
 
 ## Four-controller co-op
 
+Launch the game with `-- --local-coop` to enable couch play. For a staffed Pi 5 booth use `-- --booth --low-gpu --local-coop`. For a home TV use `-- --low-gpu --local-coop` to keep Quit Game. Without `--local-coop`, even in booth mode, the solo hub and controls remain in effect: L3 cannot join a party. This is shared-screen play, not LAN or internet multiplayer.
+
 On the hub or in any of the six games, click the left stick **(L3)** on each DualSense to join. The order sets P1 through P4. A visitor already playing solo with a controller keeps P1 when a second visitor joins. Each player's numbered, colored badge follows their Hoppy. The team shares the score.
 
 - In the platformers, any teammate can collect a pickup, fight the boss or activate MERGE. Trailing players catch up when the leader lands. Reaching the boss rallies fallen teammates.
