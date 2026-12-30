@@ -20,11 +20,11 @@ func frames(count: int) -> void:
 
 func plug(id: int) -> void:
 	pads.plug(id, "DualSense Wireless Controller", "identical-dualsense", 0x054c)
-	party.connection_changed(id, true)
+	Input.joy_connection_changed.emit(id, true)
 
 func unplug(id: int) -> void:
 	pads.unplug(id)
-	party.connection_changed(id, false)
+	Input.joy_connection_changed.emit(id, false)
 
 func button(id: int, index: JoyButton, down: bool) -> void:
 	var event := InputEventJoypadButton.new()
@@ -67,6 +67,7 @@ func run() -> void:
 		check(not party.hold_for_reconnect(), "Solo play cannot inherit a party pause")
 		party.configure(PackedStringArray(["--local-coop"]))
 	check(party.roster != null, "The explicit launch option installs party input")
+	root.get_node("ControllerService").use_hardware(pads)
 	party.use_hardware(pads)
 	await visit("hub")
 	for id in IDS: plug(id)
@@ -127,6 +128,18 @@ func hotplug(level: Node) -> void:
 	unplug(9)
 	await frames(5)
 	check(paused and saved.position == position_before, "Disconnect holds the game and avatar")
+	var simulated_pause := InputEventAction.new()
+	simulated_pause.action = &"pause"
+	simulated_pause.pressed = true
+	Input.parse_input_event(simulated_pause)
+	Input.flush_buffered_events()
+	simulated_pause.pressed = false
+	Input.parse_input_event(simulated_pause)
+	Input.flush_buffered_events()
+	tap(12, JOY_BUTTON_START)
+	await frames(2)
+	check(paused and not router.busy and current_scene == level and party.size == 4,
+		"Neither a synthetic pause nor a spare pad can abandon a disconnected party")
 	plug(8)
 	plug(11)
 	check(party.roster.is_waiting(&"p2") and party.roster.is_waiting(&"p4"), "Identical pads leave ambiguous seats reserved")

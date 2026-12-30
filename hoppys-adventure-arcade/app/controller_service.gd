@@ -145,7 +145,7 @@ func _pause_for_controller() -> void:
 
 
 func _resume_for_controller() -> void:
-	if _paused_for_controller and get_tree().paused:
+	if LocalParty.size == 0 and _paused_for_controller and get_tree().paused:
 		_toggle_pause()
 	_set_paused_for_controller(false)
 
@@ -160,6 +160,7 @@ func update_family() -> void:
 	var current: String = roster.family(device) if device >= 0 else ""
 	var party := get_node_or_null("/root/LocalParty")
 	if party and party.size > 0:
+		if _paused_for_controller: _set_paused_for_controller(false)
 		var host: int = party.roster.device_for(PLAYER)
 		if host >= 0: current = party.roster.family(host)
 	if current != family:

@@ -173,8 +173,11 @@ func handle_event(event: InputEvent) -> bool:
 			if seat >= 0 and roster.is_waiting(ROLES[seat]):
 				roster.claim(button.device, ROLES[seat])
 				_blocked_buttons[button.device] = button.button_index
-		elif (event.is_action_pressed("pause") or (event is InputEventKey and event.is_action_pressed("ui_cancel"))) and not AppRouter.busy:
-			AppRouter.go("hub")
+		elif not AppRouter.busy:
+			var options := button != null and button.pressed and button.button_index == JOY_BUTTON_START
+			var escape := event is InputEventKey and event.is_action_pressed("ui_cancel")
+			if options or escape:
+				AppRouter.go("hub")
 		AppRouter.note_input(event)
 		return true
 	if button and button.button_index == JOY_BUTTON_LEFT_STICK and button.pressed:
