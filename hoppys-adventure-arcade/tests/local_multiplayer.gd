@@ -245,6 +245,9 @@ func runner_drop_in() -> void:
 	await frames(4)
 	for kind in [&"approve_shield", &"lgtm", &"code_review"]:
 		game.effect_manager.apply(kind)
+	await frames(16)
+	var remaining: float = game.effect_manager.get_active_effects().get(&"lgtm", {}).get("remaining", 0.0)
+	check(remaining > 0.0 and remaining < game.effect_manager.duration_for(&"lgtm"), "Timed effect partially elapsed before joining")
 	var collected: int = game.effect_manager.power_ups_collected
 	tap(2, JOY_BUTTON_LEFT_STICK)
 	await frames(2)
@@ -254,7 +257,9 @@ func runner_drop_in() -> void:
 	check(game.player.hurtbox.monitorable and not newcomer.hurtbox.monitorable, "Only the joining runner gets hazard grace")
 	check(newcomer.visual._shield_requested and newcomer.visual._auras.has(&"lgtm") and newcomer.visual._auras.has(&"code_review"),
 		"New runner shows the stored shield, timed aura and held bonus")
-	check(collected == game.effect_manager.power_ups_collected, "Joining cannot collect or refresh a shared effect")
+	var after_join: float = game.effect_manager.get_active_effects().get(&"lgtm", {}).get("remaining", 0.0)
+	check(after_join > 0.0 and after_join <= remaining, "Joining cannot cancel or refresh the team timer")
+	check(collected == game.effect_manager.power_ups_collected, "Joining cannot replay a pickup")
 	await frames(100)
 	check(newcomer.hurtbox.monitorable, "Joining runner becomes vulnerable again")
 	game._on_caught()
