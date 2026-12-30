@@ -128,14 +128,12 @@ func hotplug(level: Node) -> void:
 	unplug(9)
 	await frames(5)
 	check(paused and saved.position == position_before, "Disconnect holds the game and avatar")
-	var simulated_pause := InputEventAction.new()
-	simulated_pause.action = &"pause"
-	simulated_pause.pressed = true
-	Input.parse_input_event(simulated_pause)
-	Input.flush_buffered_events()
-	simulated_pause.pressed = false
-	Input.parse_input_event(simulated_pause)
-	Input.flush_buffered_events()
+	for down in [true, false]:
+		var simulated_pause := InputEventAction.new()
+		simulated_pause.action = &"pause"
+		simulated_pause.pressed = down
+		Input.parse_input_event(simulated_pause)
+		Input.flush_buffered_events()
 	tap(12, JOY_BUTTON_START)
 	await frames(2)
 	check(paused and not router.busy and current_scene == level and party.size == 4,
