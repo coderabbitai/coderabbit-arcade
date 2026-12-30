@@ -73,6 +73,9 @@ func run() -> void:
 	for id in IDS: plug(id)
 	axis(5, 0.8)
 	axis(5, 0.0)
+	tap(5, JOY_BUTTON_DPAD_RIGHT)
+	check(party._solo_device == -1, "Hub navigation cannot claim P1 at the next join")
+	party.reset()
 	check(party.size == 0, "Connecting and stick motion leave all seats free")
 	for id in IDS: tap(id, JOY_BUTTON_LEFT_STICK)
 	tap(2, JOY_BUTTON_LEFT_STICK)
@@ -83,6 +86,7 @@ func run() -> void:
 	await brawlers()
 	await runner()
 	await booth_handoff()
+	await runner_drop_in()
 	unload_current_scene()
 	await frames(5)
 	await root.get_node("AudioService").settle()
@@ -190,6 +194,63 @@ func brawlers() -> void:
 		check(actors[0].hp == 1 and actors[0].position.x > 1280, "Next room rallies fallen teammates")
 		game.start_stage(1)
 		check(game.team.members.size() == 4 and game.team.members[1] != actors[1], "Fresh stage recreates four fighters")
+		brawler_contacts(game, route)
+
+func brawler_contacts(game: Node, route: String) -> void:
+	var fighters: Array = game.team.members
+	var point := Vector2(650, 550)
+	for fighter in fighters:
+		fighter.position = point + Vector2(300, 0)
+		fighter.invulnerable = 0.0
+	fighters[0].position = point
+	fighters[0].height = 50
+	fighters[1].position = point + Vector2(31, 24)
+	fighters[1].hp = 2
+	game.drop("coffee" if route == "code_city_brawl" else "health_capsule", point)
+	game._tick_items(0.0)
+	check(fighters[1].hp == 3, route + " jumping P1 does not block a grounded collector")
+	if route != "code_city_brawl": return
+	fighters[0].height = 0
+	fighters[0].position = point + Vector2(0, 26)
+	fighters[1].hp = 3
+	game.projectile(point, Vector2.RIGHT)
+	game._tick_threats(0.0)
+	check(fighters[1].hp == 2 and game.bullets.is_empty(), "Rectangular projectile contact beats radial distance")
+	fighters[0].position = point - Vector2(21, 0)
+	fighters[2].position = point + Vector2(50, 0)
+	fighters[1].hp = 3
+	fighters[1].invulnerable = 0.0
+	var enemy: Node2D = game.spawn_enemy("cli_gremlin", point)
+	enemy.state = "attack"
+	enemy.facing = 1
+	enemy.tick(0.0)
+	check(fighters[0].hp == 3 and fighters[1].hp == 2 and fighters[2].hp == 2, "Melee reaches both fighters in front, not the nearest behind")
+	game.call_mini_boss()
+	game.boss.position = point
+	game.boss.move = "dash"
+	fighters[0].height = 50
+	for fighter in fighters:
+		fighter.hp = 3
+		fighter.invulnerable = 0.0
+	game.boss._tick_active(0.0)
+	check(fighters[0].hp == 3 and fighters[1].hp == 2 and fighters[2].hp == 2, "Jumping P1 does not screen grounded teammates from a dash")
+
+func runner_drop_in() -> void:
+	party.reset()
+	await visit("runner_game")
+	var game := current_scene
+	game.start_run(42)
+	await frames(25)
+	tap(11, JOY_BUTTON_A)
+	await frames(4)
+	tap(2, JOY_BUTTON_LEFT_STICK)
+	await frames(2)
+	check(game.runners.size() == 2, "Active runner can be joined")
+	if game.runners.size() != 2: return
+	var newcomer: CharacterBody3D = game.runners[1]
+	check(game.player.hurtbox.monitorable and not newcomer.hurtbox.monitorable, "Only the joining runner gets hazard grace")
+	await frames(100)
+	check(newcomer.hurtbox.monitorable, "Joining runner becomes vulnerable again")
 
 func runner() -> void:
 	await visit("runner_game")
