@@ -84,7 +84,6 @@ var reveal_time := 0.0
 var surge_cooldown := 0.0
 var zones: Array[Dictionary] = []
 var triage_target: Node2D
-var hammer_target: Node2D
 var card_host: Control
 var card: Control
 var card_queue: Array[String] = []
@@ -145,7 +144,7 @@ func start_stage(index: int, cinematic := false) -> void:
 	get_tree().paused=false
 	for child in world.get_children(): child.queue_free()
 	enemies.clear();props.clear();pickups.clear();bullets.clear();warnings.clear();allies.clear();zones.clear();bosses.clear()
-	boss=null;triage_target=null;hammer_target=null
+	boss=null;triage_target=null
 	stage_index=index;room=0;gate_open=false
 	boss_rewarded=false;army_merged=false;victory_clock=0
 	reveal_time=0;surge_cooldown=0;shake=0
@@ -274,7 +273,7 @@ func resolve_swing(source: Node2D) -> void:
 		var reach: float=def.reach+(65 if enemy.is_boss else 0)
 		if not melee_contains(offset,source.facing,reach,def.depth): continue
 		var amount := damage
-		if enemy==triage_target or enemy==hammer_target: amount+=1
+		if enemy==triage_target or enemy==source.hammer_target: amount+=1
 		if weapon=="security_scanner" and (enemy.kind in ["ai_hacker_drone","vulnerability_injector","zero_day_phantom","security_gap_crawler","ai_augmented_hacker"]): amount+=1
 		if weapon=="change_stack_baton" and enemy.kind=="agent_spawner": amount=99
 		if weapon=="pr_merger" and not enemy.is_boss and enemy.hp<enemy.max_hp*.25: amount=999
@@ -282,7 +281,7 @@ func resolve_swing(source: Node2D) -> void:
 			hit=true
 			fx("capabilities_fx","unlock_sparkle",enemy.position-Vector2(0,55),.5,.18,source.facing)
 			if weapon=="review_stamp": enemy.stun(.5)
-			if weapon=="triage_hammer": hammer_target=enemy
+			if weapon=="triage_hammer": source.hammer_target=enemy
 			if source.combo==3 and capabilities.change_stack: zone_points.append(clamp_ground(enemy.position+Vector2(source.facing*65,0)))
 			if weapon=="triage_hammer": break
 	for prop in props:
@@ -293,7 +292,7 @@ func resolve_swing(source: Node2D) -> void:
 			prop.sprite.play(prop.kind+"_cracked")
 			if prop.hp<=0: break_prop(prop)
 			if weapon=="triage_hammer": break
-	for pos in zone_points: create_zone(pos)
+	for pos in zone_points: create_zone(pos, source)
 	if hit:
 		shake=6 if source.combo==3 else 3
 		if weapon=="pr_merger":
@@ -1002,15 +1001,16 @@ func review_burst(pos: Vector2) -> void:
 		if is_instance_valid(enemy) and not enemy.dead and enemy.position.distance_to(pos)<245: enemy.stun(1.5 if not enemy.is_boss else .7)
 	toast("REVIEW BURST — nearby threats stunned",1.3)
 
-func create_zone(pos: Vector2) -> void:
+func create_zone(pos: Vector2, source: Node2D = null) -> void:
 	if zones.size()>=6: return
 	var sprite := Art.sprite("capabilities_fx","change_stack_zone",1.4,false)
 	sprite.position=pos
 	ground.add_child(sprite)
-	zones.append({"node":sprite,"pos":pos,"life":2.0,"hit_ids":[]})
+	zones.append({"node":sprite,"pos":pos,"life":2.0,"hit_ids":[],"source":source if source else player})
 
 func _tick_capabilities(dt: float) -> void:
-	if player.swing_left<=0 and player.combo_window<=0: hammer_target=null
+	for fighter in team.members:
+		if fighter.swing_left<=0 and fighter.combo_window<=0: fighter.hammer_target=null
 	triage_target=null
 	var highest := -INF
 	for enemy in enemies+bosses:
@@ -1030,7 +1030,7 @@ func _tick_capabilities(dt: float) -> void:
 			var offset: Vector2=(enemy.position-zone.pos)/Vector2(125,55)
 			if offset.length()<1 and id not in zone.hit_ids:
 				zone.hit_ids.append(id)
-				enemy.take_hit(2 if enemy==triage_target or enemy==hammer_target else 1,50,zone.pos,true)
+				enemy.take_hit(2 if enemy==triage_target or enemy==zone.source.hammer_target else 1,50,zone.pos,true)
 		if zone.life<=0: zone.node.queue_free();zones.remove_at(i)
 
 func show_cards(names: Array, callback: Callable) -> void:

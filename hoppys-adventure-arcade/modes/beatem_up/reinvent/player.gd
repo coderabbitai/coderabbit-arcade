@@ -35,6 +35,7 @@ var weapon := ""
 var durability := 0
 var combo := 0
 var combo_window := 0.0
+var hammer_target: Node2D
 var swing_left := 0.0
 var swing_duration := .3
 var swing_fired := false
@@ -256,6 +257,7 @@ func attack_pose() -> String:
 func start_attack() -> void:
 	# Each swing starts facing the way the stick last asked, so a buffered step can turn.
 	if steer != 0: facing = steer
+	if combo_window <= 0: hammer_target = null
 	combo = combo%3+1 if combo_window > 0 else 1
 	attack_weapon = weapon
 	visual_weapon = weapon

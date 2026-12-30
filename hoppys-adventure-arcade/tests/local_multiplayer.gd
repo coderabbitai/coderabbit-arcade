@@ -216,7 +216,9 @@ func brawler_contacts(game: Node, route: String) -> void:
 	game.drop("coffee" if route == "code_city_brawl" else "health_capsule", point)
 	game._tick_items(0.0)
 	check(fighters[1].hp == 3, route + " jumping P1 does not block a grounded collector")
-	if route != "code_city_brawl": return
+	if route == "heroes_vs_villains":
+		hammer_combo(game)
+		return
 	fighters[0].height = 0
 	fighters[0].position = point + Vector2(0, 26)
 	fighters[1].hp = 3
@@ -241,6 +243,32 @@ func brawler_contacts(game: Node, route: String) -> void:
 		fighter.invulnerable = 0.0
 	game.boss._tick_active(0.0)
 	check(fighters[0].hp == 3 and fighters[1].hp == 2 and fighters[2].hp == 2, "Jumping P1 does not screen grounded teammates from a dash")
+
+func hammer_combo(game: Node) -> void:
+	game.begin_play()
+	game.capabilities.triage = false
+	var wielder: Node = game.team.members[1]
+	wielder.position = Vector2(230, 550)
+	wielder.facing = 1
+	var target: Node = game.spawn_enemy("hallucinated_api_gremlin", Vector2(305, 550))
+	target.hp = 20
+	wielder.equip("triage_hammer")
+	wielder.start_attack()
+	game.resolve_swing(wielder)
+	wielder.swing_left = 0.0
+	wielder.combo_window = 0.48
+	game._tick_capabilities(0.0)
+	check(target.hp == 16 and wielder.hammer_target == target, "An idle P1 does not cancel P2's hammer mark")
+	wielder.start_attack()
+	game.resolve_swing(wielder)
+	check(target.hp == 11, "P2 receives bonus damage on the chained swing")
+	game.create_zone(target.position, game.team.members[0])
+	game.create_zone(target.position, wielder)
+	game._tick_capabilities(0.0)
+	check(target.hp == 8, "Only the hammer wielder's zone gets the bonus")
+	wielder.swing_left = 0.0
+	game._tick_capabilities(0.0)
+	check(wielder.hammer_target == null, "The mark expires with its owner's combo")
 
 func runner_drop_in() -> void:
 	party.reset()
