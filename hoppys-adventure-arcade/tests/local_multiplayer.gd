@@ -340,12 +340,16 @@ func runner() -> void:
 		check(game.hit_manager.block_reason() == &"super_jump", "Overlapping jumps report the public reason")
 		game.runners[seat]._clear_super_jump_invuln()
 	check(not game.hit_manager.is_invulnerable(), "The last landing removes jump protection")
+	var audio: Node = game.get_node("Audio/RunnerAudio")
+	audio._step_time = 0.0
 	game.runners[1]._do_jump(1.0 / 60.0)
 	game.runners[3].request_roll()
-	check(game.audio._has_footsteps(), "Jumping and rolling do not silence teammates on foot")
+	audio._process(0.03)
+	check(audio._step_time > 0.0, "Jumping and rolling do not silence teammates on foot")
 	game.runners[0]._do_jump(1.0 / 60.0)
 	game.runners[2]._do_jump(1.0 / 60.0)
-	check(not game.audio._has_footsteps(), "No footsteps when every runner jumps or rolls")
+	audio._process(0.03)
+	check(audio._step_time == 0.0, "No footsteps when every runner jumps or rolls")
 
 func booth_handoff() -> void:
 	router.set_booth(true)
