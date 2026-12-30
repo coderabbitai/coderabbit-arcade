@@ -1014,8 +1014,7 @@ func _sync_runners() -> void:
 		add_child(runner)
 		runner.controls.names = local_party.bindings(runner.seat)
 		runner.setup(self)
-		if state == &"running": runner.start_join_grace()
-		if runner.has_method("set_controls_enabled"): runner.set_controls_enabled(player.controls_enabled)
+		_sync_join_state(runner)
 		runner.reset_physics_interpolation()
 		teammates.append(runner)
 	if local_party.size == 0: return
@@ -1030,3 +1029,16 @@ func _sync_runners() -> void:
 		badge.position.y = 2.35
 		badge.pixel_size = 0.009
 		runner.add_child(badge)
+
+
+func _sync_join_state(runner: CharacterBody3D) -> void:
+	runner.apply_shield(hit_manager.shield)
+	for kind in effect_manager.get_active_effects():
+		runner.apply_aura(kind, true)
+	runner.apply_aura(&"code_review", effect_manager.has_code_review())
+	if _caught_started or _finished:
+		runner.set_controls_enabled(false)
+		runner.play_dead()
+		return
+	runner.set_controls_enabled(player.controls_enabled)
+	if state == &"running": runner.start_join_grace()

@@ -243,14 +243,28 @@ func runner_drop_in() -> void:
 	await frames(25)
 	tap(11, JOY_BUTTON_A)
 	await frames(4)
+	for kind in [&"approve_shield", &"lgtm", &"code_review"]:
+		game.effect_manager.apply(kind)
+	var collected: int = game.effect_manager.power_ups_collected
 	tap(2, JOY_BUTTON_LEFT_STICK)
 	await frames(2)
 	check(game.runners.size() == 2, "Active runner can be joined")
 	if game.runners.size() != 2: return
 	var newcomer: CharacterBody3D = game.runners[1]
 	check(game.player.hurtbox.monitorable and not newcomer.hurtbox.monitorable, "Only the joining runner gets hazard grace")
+	check(newcomer.visual._shield_requested and newcomer.visual._auras.has(&"lgtm") and newcomer.visual._auras.has(&"code_review"),
+		"New runner shows the stored shield, timed aura and held bonus")
+	check(collected == game.effect_manager.power_ups_collected, "Joining cannot collect or refresh a shared effect")
 	await frames(100)
 	check(newcomer.hurtbox.monitorable, "Joining runner becomes vulnerable again")
+	game._on_caught()
+	tap(7, JOY_BUTTON_LEFT_STICK)
+	await frames(2)
+	check(game.runners.size() == 3 and game.runners[2]._dead and not game.runners[2].controls_enabled,
+		"Joining a defeated team keeps a seat without running")
+	game.start_run(42)
+	check(game.runners.size() == 3 and not game.runners[2]._dead and not newcomer.visual._shield_requested,
+		"Retry rallies the late runner and clears old effects")
 
 func runner() -> void:
 	await visit("runner_game")
