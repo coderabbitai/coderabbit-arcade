@@ -118,6 +118,13 @@ func platformers() -> void:
 			check(level.team.members[3].velocity.y < -100 and level.player.is_on_floor(), "P4 jumps independently")
 			button(9, JOY_BUTTON_A, false)
 			await hotplug(level)
+			var fallen: Node = level.team.members[2]
+			fallen.shield = true
+			fallen._die()
+			check(fallen.shield and not fallen.bubble.visible, "A pitfall hides the stored shield")
+			level._start_encounter()
+			check(not fallen.dead and fallen.hp == 1 and fallen.bubble.active and fallen.bubble.visible,
+				"Revival at the arena restores the shield bubble")
 		level.team.members[0]._die()
 		check(not level.finished and level.player.hp > 0, "Survivors keep playing after P1 falls")
 		for i in range(1, 4): level.team.members[i]._die()
@@ -289,8 +296,28 @@ func runner() -> void:
 	var distance: float = game.distance
 	await frames(4)
 	check(paused and game.distance == distance, "Runner clock freezes for a disconnected teammate")
+	button(11, JOY_BUTTON_DPAD_UP, true)
+	button(9, JOY_BUTTON_DPAD_DOWN, true)
 	plug(7)
 	check(not paused, "Restored runner resumes")
+	check(game.runners[1].held[&"jump"] and game.runners[3].held[&"roll"],
+		"Every seat resynchronizes held actions at reconnect")
+	await frames(3)
+	check(not game.runners[1].is_airborne and not game.runners[3].is_rolling,
+		"Reconnecting does not trigger a held jump or roll")
+	button(11, JOY_BUTTON_DPAD_UP, false)
+	button(9, JOY_BUTTON_DPAD_DOWN, false)
+	for seat in range(1, 4): game.runners[seat]._grant_super_jump_invuln()
+	for seat in range(1, 4):
+		check(game.hit_manager.block_reason() == &"super_jump", "Overlapping jumps report the public reason")
+		game.runners[seat]._clear_super_jump_invuln()
+	check(not game.hit_manager.is_invulnerable(), "The last landing removes jump protection")
+	game.runners[1]._do_jump(1.0 / 60.0)
+	game.runners[3].request_roll()
+	check(game.audio._has_footsteps(), "Jumping and rolling do not silence teammates on foot")
+	game.runners[0]._do_jump(1.0 / 60.0)
+	game.runners[2]._do_jump(1.0 / 60.0)
+	check(not game.audio._has_footsteps(), "No footsteps when every runner jumps or rolls")
 
 func booth_handoff() -> void:
 	router.set_booth(true)

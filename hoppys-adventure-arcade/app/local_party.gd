@@ -158,6 +158,8 @@ func _release_pause() -> void:
 		var scene := get_tree().current_scene
 		if not (scene and scene.has_method("is_player_paused") and scene.is_player_paused()) \
 				and not (is_instance_valid(AppRouter.how_to_play) and AppRouter.how_to_play.visible):
+			if size > 0 and scene and scene.has_method("sync_input_state"):
+				scene.sync_input_state()
 			get_tree().paused = false
 
 

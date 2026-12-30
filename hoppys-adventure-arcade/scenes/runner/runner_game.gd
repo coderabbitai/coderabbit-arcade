@@ -395,13 +395,15 @@ func resume() -> void:
 	if not paused:
 		return
 	paused = false
+	sync_input_state()
 	var tree := get_tree()
 	if tree != null:
 		tree.paused = false
-	# Re-sync held input so a key held through the pause menu does not fire on unpause.
+	paused_changed.emit(false)
+
+func sync_input_state() -> void:
 	for runner in runners:
 		if runner.has_method("sync_input_state"): runner.sync_input_state()
-	paused_changed.emit(false)
 
 ## True while the player has the run paused. The how-to-play card checks this before unpausing.
 func is_player_paused() -> bool:

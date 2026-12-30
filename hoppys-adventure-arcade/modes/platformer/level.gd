@@ -392,6 +392,7 @@ func _start_encounter() -> void:
 	for actor in team.members:
 		if team.members.size() > 1 and (actor.position.x < 4210 or actor.hp <= 0):
 			actor.position = Vector2(4250 + actor.seat * 45, 590)
+			if actor.dead and actor.shield: actor.bubble.raise()
 			actor.dead = false
 			actor.hp = maxi(1, actor.hp)
 			actor.reset_physics_interpolation()

@@ -174,13 +174,21 @@ func _process(delta: float) -> void:
 		_audio_service.set_music_pitch(_pitch)
 	# This node processes while the tree is paused (the how-to-play card pauses it), but Hoppy isn't
 	# running then, so no footsteps.
-	if _running and _grounded and not _rolling and not get_tree().paused:
+	if _running and not get_tree().paused and _has_footsteps():
 		_step_time += delta
 		if _step_time >= lerpf(0.42, 0.20, clampf(_normalized, 0.0, 1.0)):
 			_step_time = 0.0
 			_play(&"footstep", footsteps)
 	else:
 		_step_time = 0.0
+
+func _has_footsteps() -> bool:
+	if is_instance_valid(_game) and &"teammates" in _game and not _game.teammates.is_empty():
+		for runner in _game.runners:
+			if not runner.is_airborne and not runner.is_rolling and not runner._dead:
+				return true
+		return false
+	return _grounded and not _rolling
 
 func _play(kind: StringName, player: AudioStreamPlayer = null) -> void:
 	if _paused or _clock - float(_last_play.get(kind, -1.0)) < float(GATE.get(kind, 0.04)):
@@ -267,14 +275,14 @@ func _on_action(action: StringName) -> void:
 	match action:
 		&"jump", &"super_jump":
 			_grounded = false
-			footsteps.stop()
+			if not _has_footsteps(): footsteps.stop()
 			_play(&"jump")
 		&"land":
 			_grounded = true
 			_play(&"land")
 		&"roll":
 			_rolling = true
-			footsteps.stop()
+			if not _has_footsteps(): footsteps.stop()
 			_play(&"roll")
 		&"roll_end": _rolling = false
 		&"lane_left", &"lane_right": _play(action)
