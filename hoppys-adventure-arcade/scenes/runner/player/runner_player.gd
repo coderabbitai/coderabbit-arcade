@@ -48,6 +48,7 @@ var game: RunnerGame
 var config: RunConfig
 var visual: Node3D
 var controls_enabled := false
+var join_grace_left := 0.0
 var lane := 1
 var target_lane := 1
 ## 0..1 progress of the current lane tween.
@@ -116,6 +117,9 @@ func _size_capsule(node: CollisionShape3D, radius: float, height: float) -> void
 	node.position.y = capsule.height * 0.5
 
 func reset() -> void:
+	if join_grace_left > 0.0:
+		join_grace_left = 0.0
+		hurtbox.monitorable = true
 	controls_enabled = false
 	lane = [1, 0, 2, 1][seat]
 	target_lane = lane
@@ -218,7 +222,14 @@ func get_hurtbox_aabb(standing := true) -> AABB:
 		height = float(config.roll_height) if config != null else 0.9
 	return AABB(global_position - Vector3(radius, 0.0, radius), Vector3(radius * 2.0, height, radius * 2.0))
 
+func start_join_grace() -> void:
+	join_grace_left = 1.0
+	hurtbox.monitorable = false
+
 func _physics_process(delta: float) -> void:
+	if join_grace_left > 0.0:
+		join_grace_left = maxf(0.0, join_grace_left - delta)
+		if join_grace_left == 0.0: hurtbox.monitorable = true
 	_read_input()
 	_update_lane(delta)
 	_update_jump(delta)

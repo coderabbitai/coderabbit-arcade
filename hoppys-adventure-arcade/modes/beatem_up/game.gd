@@ -489,11 +489,12 @@ func _tick_items(dt: float) -> void:
 		var item: Dictionary = pickups[i]
 		item.age += dt
 		item.sprite.position.y = -22+sin(item.age*4)*4
-		var collector := team.nearest(item.node.position)
-		var distance: float = item.node.position.distance_to(collector.position)
 		if Catalog.WEAPONS.has(item.kind):
+			var distance: float = item.node.position.distance_to(team.nearest(item.node.position).position)
 			if distance<85: prompt.text = Prompts.either("E", &"brawl_pickup", true)+" · PICK UP "+item.kind.replace("_"," ").to_upper()
-		elif distance < 45 and collector.height < 20 and collector.hp>0:
+			continue
+		var collector := team.brawl_collector(item.node.position)
+		if collector:
 			collector.apply_effect(item.kind)
 			sound("pickup",collector.position)
 			toast(item.kind.replace("_"," ").to_upper(),1.2)
@@ -505,11 +506,13 @@ func _tick_threats(dt: float) -> void:
 		var b: Dictionary = bullets[i]
 		b.node.position += b.velocity*dt
 		b.life -= dt
-		var target := team.nearest(b.node.position)
-		var offset: Vector2 = b.node.position-target.position
-		var contact: bool = absf(offset.x)<32 and absf(offset.y)<25 and target.height<38
-		if contact:
-			target.take_hit(b.node.position-b.velocity*.1,b.status)
+		var contact := false
+		for target in team.members:
+			var offset: Vector2 = b.node.position-target.position
+			if target.hp>0 and absf(offset.x)<32 and absf(offset.y)<25 and target.height<38:
+				target.take_hit(b.node.position-b.velocity*.1,b.status)
+				contact = true
+				break
 		if contact or b.life<=0 or b.node.position.x<room_start()-180:
 			b.node.queue_free()
 			bullets.remove_at(i)

@@ -62,3 +62,15 @@ func front() -> CharacterBody2D:
 		if actor.hp > 0 and (leader.hp <= 0 or actor.position.x > leader.position.x):
 			leader = actor
 	return leader
+
+
+func brawl_collector(point: Vector2) -> CharacterBody2D:
+	var closest: CharacterBody2D
+	var best := 45.0 * 45.0
+	for actor in members:
+		if actor.hp <= 0 or actor.height >= 20: continue
+		var distance := actor.position.distance_squared_to(point)
+		if distance < best:
+			best = distance
+			closest = actor
+	return closest

@@ -73,8 +73,10 @@ func tick(dt: float) -> void:
 			velocity = aim * (480 if kind == "force_push_bandit" else 330)
 			move_and_slide()
 			position = arena.clamp_ground(position)
-		if delta_to.x*facing >= -20 and absf(delta_to.x) < 90 and absf(delta_to.y) < 40:
-			arena.team.nearest(position).take_hit(position,"strength_down" if kind=="stale_branch_zombie" else "",290 if kind=="force_push_bandit" else 170)
+		for target in arena.team.members:
+			var offset: Vector2 = delta_to if arena.team.members.size() == 1 else target.position-position
+			if target.hp>0 and offset.x*facing >= -20 and absf(offset.x) < 90 and absf(offset.y) < 40:
+				target.take_hit(position,"strength_down" if kind=="stale_branch_zombie" else "",290 if kind=="force_push_bandit" else 170)
 		if timer <= 0:
 			state = "recover"
 			timer = .6

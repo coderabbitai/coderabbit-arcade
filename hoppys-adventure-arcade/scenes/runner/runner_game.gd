@@ -1014,6 +1014,7 @@ func _sync_runners() -> void:
 		add_child(runner)
 		runner.controls.names = local_party.bindings(runner.seat)
 		runner.setup(self)
+		if state == &"running": runner.start_join_grace()
 		if runner.has_method("set_controls_enabled"): runner.set_controls_enabled(player.controls_enabled)
 		runner.reset_physics_interpolation()
 		teammates.append(runner)

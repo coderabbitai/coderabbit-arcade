@@ -180,21 +180,19 @@ func handle_event(event: InputEvent) -> bool:
 				AppRouter.go("hub")
 		AppRouter.note_input(event)
 		return true
+	var scene := get_tree().current_scene
+	var in_stage := scene != null and scene.has_method("is_player_paused")
 	if button and button.button_index == JOY_BUTTON_LEFT_STICK and button.pressed:
 		if not AppRouter.busy and not (AppRouter.next_player and AppRouter.next_player.visible):
-			if size == 0 and _solo_device >= 0 and _solo_device != button.device:
+			if in_stage and size == 0 and _solo_device >= 0 and _solo_device != button.device:
 				roster.claim(_solo_device)
 			roster.claim(button.device)
 		_blocked_buttons[button.device] = button.button_index
 		AppRouter.note_input(event)
 		return true
-	if size == 0:
-		if button and button.pressed:
-			_solo_device = button.device
-		elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
-			var scene := get_tree().current_scene
-			if scene and scene.has_method("is_player_paused"):
-				_solo_device = event.device
+	if size == 0 and in_stage:
+		if (button and button.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+			_solo_device = event.device
 	return size > 0 and (button != null or event is InputEventJoypadMotion) and roster.role_of(event.device).is_empty()
 
 
