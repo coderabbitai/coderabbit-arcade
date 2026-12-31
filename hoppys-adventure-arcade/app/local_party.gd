@@ -13,6 +13,7 @@ const ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down", &"jump"
 var roster: Roster
 var size := 0
 var _solo_device := -1
+var _solo_bindings: Dictionary = {}
 var _bindings: Dictionary = {}
 var _devices: Dictionary = {}
 var _owned_pause := false
@@ -80,12 +81,14 @@ func use_hardware(hardware: RefCounted) -> void:
 	roster.role_lost.connect(_lost)
 	roster.role_restored.connect(_assigned)
 	roster.refresh()
+	refresh_bindings()
 
 
 func connection_changed(device: int, connected: bool) -> void:
 	_blocked_buttons.erase(device)
 	if not connected and _solo_device == device: _solo_device = -1
 	roster.on_joy_connection_changed(device, connected)
+	if size == 0: refresh_bindings()
 	_update_display()
 
 
@@ -97,6 +100,7 @@ func reset() -> void:
 	_blocked_buttons.clear()
 	size = 0
 	_solo_device = -1
+	refresh_bindings()
 	_release_pause()
 	if _notice:
 		_notice.hide()
@@ -201,34 +205,61 @@ func handle_event(event: InputEvent) -> bool:
 ## Copy each game's own mappings, including analog deadzones, once they have been installed.
 ## The engine keeps independent pressed/released edges for each device-specific action.
 func refresh_bindings() -> void:
+	if roster == null: return
+	if size == 0:
+		var connected := roster.connected_devices()
+		for pad: int in _solo_bindings.keys():
+			if pad not in connected:
+				_erase_actions(_solo_bindings[pad])
+				_solo_bindings.erase(pad)
+		for pad in connected:
+			_bind_pad(_solo_bindings.get_or_add(pad, {}), pad, "solo_%d" % pad, false)
+		return
+	if _solo_bindings.has(_solo_device) and roster.device_for(ROLES[0]) == _solo_device:
+		_bindings[0] = _solo_bindings[_solo_device]
+		_devices[0] = _solo_device
+		_solo_bindings.erase(_solo_device)
+	for names: Dictionary in _solo_bindings.values():
+		_erase_actions(names)
+	_solo_bindings.clear()
 	for seat in size:
 		var device := roster.device_for(ROLES[seat])
 		var names: Dictionary = _bindings.get_or_add(seat, {})
-		for action in ACTIONS:
-			if not InputMap.has_action(action): continue
-			if names.has(action) and _devices.get(seat) == device: continue
-			var scoped := StringName("party_%d_%s" % [seat, action])
-			if names.has(action):
-				Input.action_release(scoped)
-				InputMap.action_erase_events(scoped)
-			else:
-				InputMap.add_action(scoped, InputMap.action_get_deadzone(action))
-				names[action] = scoped
-			if device < 0: continue
-			for binding in InputMap.action_get_events(action):
-				if binding is InputEventJoypadButton or binding is InputEventJoypadMotion:
-					var copy := binding.duplicate() as InputEvent
-					copy.device = device
-					InputMap.action_add_event(scoped, copy)
+		_bind_pad(names, device, "party_%d" % seat, _devices.get(seat) != device)
 		_devices[seat] = device
+
+
+func _bind_pad(names: Dictionary, device: int, prefix: String, rebind: bool) -> void:
+	for action in ACTIONS:
+		if not InputMap.has_action(action): continue
+		if names.has(action):
+			if not rebind: continue
+			Input.action_release(names[action])
+			InputMap.action_erase_events(names[action])
+		else:
+			names[action] = StringName("%s_%s" % [prefix, action])
+			InputMap.add_action(names[action], InputMap.action_get_deadzone(action))
+		if device < 0: continue
+		for binding in InputMap.action_get_events(action):
+			if binding is InputEventJoypadButton or binding is InputEventJoypadMotion:
+				var copy := binding.duplicate() as InputEvent
+				copy.device = device
+				InputMap.action_add_event(names[action], copy)
+
+
+func _erase_actions(names: Dictionary) -> void:
+	for scoped: StringName in names.values():
+		Input.action_release(scoped)
+		InputMap.erase_action(scoped)
+	names.clear()
 
 
 func _clear_bindings() -> void:
 	for names: Dictionary in _bindings.values():
-		for scoped: StringName in names.values():
-			Input.action_release(scoped)
-			InputMap.erase_action(scoped)
-		names.clear()
+		_erase_actions(names)
+	for names: Dictionary in _solo_bindings.values():
+		_erase_actions(names)
+	_solo_bindings.clear()
 	_bindings.clear()
 	_devices.clear()
 
