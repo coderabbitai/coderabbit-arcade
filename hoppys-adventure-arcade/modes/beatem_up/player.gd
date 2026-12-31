@@ -39,9 +39,13 @@ var swing_fired := false
 var queued := false
 var attack_weapon := ""
 var swing_serial := 0
+var last_swing_processed := -1
 var knock := Vector2.ZERO
 var controlled := true
 var armed := false
+
+var seat := 0
+var controls := preload("res://app/seat_input.gd").new()
 
 func _ready() -> void:
 	collision_layer = 0
@@ -75,14 +79,14 @@ func tick(dt: float) -> void:
 	if hp <= 0: return
 	var movement := Vector2.ZERO
 	if controlled and input_lock <= 0 and stagger <= 0:
-		movement = Input.get_vector("move_left","move_right","move_up","move_down")
+		movement = controls.movement()
 		if effects.has("confused"): movement = -movement
 		if absf(movement.x) > .15: steer = signf(movement.x)
 		if steer != 0 and swing_left <= 0: facing = steer
-		if Input.is_action_just_pressed("brawl_jump"): jump()
-		if Input.is_action_just_pressed("brawl_attack"): request_attack()
-		if Input.is_action_just_pressed("brawl_pickup") and swing_left <= 0 and height < 20:
-			arena.pickup_weapon()
+		if controls.pressed(&"brawl_jump"): jump()
+		if controls.pressed(&"brawl_attack"): request_attack()
+		if controls.pressed(&"brawl_pickup") and swing_left <= 0 and height < 20:
+			arena.pickup_weapon(self)
 	if swing_left > 0:
 		swing_left -= dt
 		if not swing_fired and swing_left <= swing_duration * .56:
@@ -260,5 +264,5 @@ func take_hit(source: Vector2, status := "", force := 180.0) -> bool:
 	if hp <= 0:
 		held.hide()
 		body.position.x=0
-		arena.knockout(source)
+		arena.fighter_down(self, source)
 	return true

@@ -181,6 +181,8 @@ func block_reason() -> StringName:
 	if iframe_remaining > 0.0:
 		return REASON_IFRAMES
 	for source in invuln_sources:
+		if source in [&"super_jump_p2", &"super_jump_p3", &"super_jump_p4"]:
+			return &"super_jump"
 		return StringName(source)
 	return &""
 

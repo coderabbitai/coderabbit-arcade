@@ -31,6 +31,7 @@ var gate: AnimatedSprite2D
 var world: Node2D
 var ground: Node2D
 var actors: Node2D
+var team := preload("res://app/arcade_team.gd").new()
 var player: CharacterBody2D
 var boss: Node2D
 var camera: Camera2D
@@ -83,7 +84,6 @@ var reveal_time := 0.0
 var surge_cooldown := 0.0
 var zones: Array[Dictionary] = []
 var triage_target: Node2D
-var hammer_target: Node2D
 var card_host: Control
 var card: Control
 var card_queue: Array[String] = []
@@ -98,11 +98,12 @@ var victory: VictoryScreen
 var minimap: Minimap
 var pause_return_state := "combat"
 var leaving := false
-var last_swing_processed := -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Catalog.install_input()
+	LocalParty.refresh_bindings()
+	add_child(team)
 	rng.randomize()
 	world = Node2D.new()
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -143,10 +144,10 @@ func start_stage(index: int, cinematic := false) -> void:
 	get_tree().paused=false
 	for child in world.get_children(): child.queue_free()
 	enemies.clear();props.clear();pickups.clear();bullets.clear();warnings.clear();allies.clear();zones.clear();bosses.clear()
-	boss=null;triage_target=null;hammer_target=null
+	boss=null;triage_target=null
 	stage_index=index;room=0;gate_open=false
 	boss_rewarded=false;army_merged=false;victory_clock=0
-	reveal_time=0;surge_cooldown=0;last_swing_processed=-1;shake=0
+	reveal_time=0;surge_cooldown=0;shake=0
 	camera.offset=Vector2.ZERO
 	screen_fx.material.set_shader_parameter("phase",0.0)
 	ground=Node2D.new();world.add_child(ground)
@@ -161,6 +162,7 @@ func start_stage(index: int, cinematic := false) -> void:
 		ground.add_child(decor)
 	player=Player.new();player.arena=self;player.position=Vector2(Catalog.FLOW.enter_from_x,580)
 	actors.add_child(player)
+	team.setup(player, _spawn_teammate, 138)
 	player.shield=capabilities.review
 	camera.position=Vector2(640,360)
 	camera.reset_physics_interpolation()
@@ -193,6 +195,11 @@ func _on_flow_phase(phase: String) -> void:
 	if phase=="" and state=="stage_enter": begin_play()
 
 func enter_room(index: int) -> void:
+	if index > 0 and team.members.size() > 1:
+		for fighter in team.members:
+			fighter.position = Vector2(index * 1280 + 70 + fighter.seat * 40, fighter.position.y)
+			fighter.hp = maxi(1, fighter.hp)
+			fighter.reset_physics_interpolation()
 	clear_threats()
 	for item in pickups: item.node.queue_free()
 	pickups.clear()
@@ -245,8 +252,8 @@ func enemy_defeated(enemy: Node2D) -> void:
 	if rng.randf()<.15: drop("health_capsule" if player.hp<3 else "score_coin",enemy.position)
 
 func resolve_swing(source: Node2D) -> void:
-	if not playing or source.hp<=0 or source.swing_serial==last_swing_processed: return
-	last_swing_processed=source.swing_serial
+	if not playing or source.hp<=0 or source.swing_serial==source.last_swing_processed: return
+	source.last_swing_processed=source.swing_serial
 	var weapon: String=source.attack_weapon
 	var def: Dictionary=Catalog.WEAPONS[weapon] if weapon!="" else {"damage":2.0 if source.combo==3 else 1.0,"reach":125.0 if source.combo==3 else 108.0,"depth":50.0,"knock":260.0 if source.combo==3 else 80.0}
 	var damage: float=def.damage
@@ -266,7 +273,7 @@ func resolve_swing(source: Node2D) -> void:
 		var reach: float=def.reach+(65 if enemy.is_boss else 0)
 		if not melee_contains(offset,source.facing,reach,def.depth): continue
 		var amount := damage
-		if enemy==triage_target or enemy==hammer_target: amount+=1
+		if enemy==triage_target or enemy==source.hammer_target: amount+=1
 		if weapon=="security_scanner" and (enemy.kind in ["ai_hacker_drone","vulnerability_injector","zero_day_phantom","security_gap_crawler","ai_augmented_hacker"]): amount+=1
 		if weapon=="change_stack_baton" and enemy.kind=="agent_spawner": amount=99
 		if weapon=="pr_merger" and not enemy.is_boss and enemy.hp<enemy.max_hp*.25: amount=999
@@ -274,7 +281,7 @@ func resolve_swing(source: Node2D) -> void:
 			hit=true
 			fx("capabilities_fx","unlock_sparkle",enemy.position-Vector2(0,55),.5,.18,source.facing)
 			if weapon=="review_stamp": enemy.stun(.5)
-			if weapon=="triage_hammer": hammer_target=enemy
+			if weapon=="triage_hammer": source.hammer_target=enemy
 			if source.combo==3 and capabilities.change_stack: zone_points.append(clamp_ground(enemy.position+Vector2(source.facing*65,0)))
 			if weapon=="triage_hammer": break
 	for prop in props:
@@ -285,7 +292,7 @@ func resolve_swing(source: Node2D) -> void:
 			prop.sprite.play(prop.kind+"_cracked")
 			if prop.hp<=0: break_prop(prop)
 			if weapon=="triage_hammer": break
-	for pos in zone_points: create_zone(pos)
+	for pos in zone_points: create_zone(pos, source)
 	if hit:
 		shake=6 if source.combo==3 else 3
 		if weapon=="pr_merger":
@@ -321,7 +328,7 @@ func break_prop(prop: Dictionary) -> void:
 			fx("review_kit","nightmare_wave",prop.node.position,2,.5)
 		"assembly":
 			reward="speed_surge"
-			player.effects.erase("overwhelmed")
+			for fighter in team.members: fighter.effects.erase("overwhelmed")
 			for enemy in enemies:
 				if is_instance_valid(enemy) and not enemy.dead and enemy.kind=="agent_spawner" and absf(enemy.position.y-prop.node.position.y)<80: enemy.finish_death()
 		"rack": reward="pr_merger" if room==2 else "security_scanner"
@@ -342,19 +349,20 @@ func drop(kind: String, pos: Vector2) -> void:
 	actors.add_child(node)
 	pickups.append({"node":node,"sprite":sprite,"kind":kind,"age":0.0})
 
-func pickup_weapon() -> void:
+func pickup_weapon(fighter: CharacterBody2D = null) -> void:
+	if fighter == null: fighter = player
 	var closest := -1
 	var distance := 85.0
 	for i in pickups.size():
 		var item: Dictionary = pickups[i]
 		if not Catalog.WEAPONS.has(item.kind): continue
-		var d: float = item.node.position.distance_to(player.position)
+		var d: float = item.node.position.distance_to(fighter.position)
 		if d<distance:
 			distance = d
 			closest = i
 	if closest < 0: return
 	var item: Dictionary = pickups[closest]
-	player.equip(item.kind)
+	fighter.equip(item.kind)
 	toast(item.kind.replace("_"," ").to_upper()+" EQUIPPED",1.5)
 	item.node.queue_free()
 	pickups.remove_at(closest)
@@ -372,7 +380,7 @@ func ground_warning(pos: Vector2, radius: Vector2, delay: float, duration: float
 	var marker := Art.sprite("review_kit","slam_warning",1,false)
 	marker.position=pos;marker.scale=Vector2(radius.x/90.0,radius.y/30.0)
 	ground.add_child(marker)
-	warnings.append({"node":marker,"pos":pos,"radius":radius,"left":delay,"active":duration,"kind":kind,"fired":false,"owner":owner_node,"hit":false})
+	warnings.append({"node":marker,"pos":pos,"radius":radius,"left":delay,"active":duration,"kind":kind,"fired":false,"owner":owner_node,"hit_seats":[]})
 
 func clear_threats() -> void:
 	clear_projectiles()
@@ -448,7 +456,7 @@ func _physics_process(dt: float) -> void:
 	if not playing: return
 	if room<2 and not gate_open and living_enemies()==0:
 		gate_open=true;gate.hide();clear_threats();toast("BLOCKERS CLEARED — GO RIGHT  →",3)
-	if gate_open and player.position.x>room_start()+1205:
+	if gate_open and team.front().position.x>room_start()+1205:
 		if room<2: enter_room(room+1)
 	if not gate_open:
 		hazard_clock-=dt
@@ -467,12 +475,14 @@ func _tick_items(dt: float) -> void:
 		var item: Dictionary = pickups[i]
 		item.age += dt
 		item.sprite.position.y = -22+sin(item.age*4)*4
-		var distance: float = item.node.position.distance_to(player.position)
 		if Catalog.WEAPONS.has(item.kind):
+			var distance: float = item.node.position.distance_to(team.nearest(item.node.position).position)
 			if distance<85: prompt.text = Prompts.either("E", &"brawl_pickup", true)+" · PICK UP "+item.kind.replace("_"," ").to_upper()
-		elif distance < 45 and player.height < 20 and player.hp>0:
-			player.apply_effect(item.kind)
-			sound("pickup",player.position)
+			continue
+		var collector := team.brawl_collector(item.node.position)
+		if collector:
+			collector.apply_effect(item.kind)
+			sound("pickup",collector.position)
 			toast(item.kind.replace("_"," ").to_upper(),1.2)
 			item.node.queue_free()
 			pickups.remove_at(i)
@@ -482,12 +492,16 @@ func _tick_threats(dt: float) -> void:
 		var b: Dictionary=bullets[i]
 		b.age+=dt
 		if b.tracking and b.age<1.25:
-			var desired: Vector2=(player.position-b.node.position).normalized()*260
+			var desired: Vector2=(team.nearest(b.node.position).position-b.node.position).normalized()*260
 			b.velocity=b.velocity.lerp(desired,minf(1,dt*1.8))
 		b.node.position+=b.velocity*dt;b.life-=dt
-		var offset: Vector2=b.node.position-player.position
-		var contact: bool=absf(offset.x)<30 and absf(offset.y)<26 and player.height<38
-		if contact: player.take_hit(b.node.position-b.velocity*.1,b.status)
+		var contact := false
+		for target in team.members:
+			var offset: Vector2=b.node.position-target.position
+			if target.hp>0 and absf(offset.x)<30 and absf(offset.y)<26 and target.height<38:
+				target.take_hit(b.node.position-b.velocity*.1,b.status)
+				contact = true
+				break
 		if contact or b.life<=0 or absf(b.node.position.x-room_start()-640)>820:
 			b.node.queue_free();bullets.remove_at(i)
 	for i in range(warnings.size()-1,-1,-1):
@@ -504,10 +518,15 @@ func _tick_threats(dt: float) -> void:
 					"slam": fx("review_kit","falling_stack",w.pos-Vector2(0,65),1,w.active)
 					"nightmare": fx("review_kit","nightmare_wave",w.pos,2,w.active)
 				sound("collapse" if w.kind in ["slam","nightmare"] else "kick",w.pos)
-			var offset: Vector2=(player.position-w.pos)/w.radius
-			if offset.length()<1 and player.height<38 and not w.hit:
-				if w.kind=="fog": player.apply_effect("confused");w.hit=true
-				else: w.hit=player.take_hit(w.pos-Vector2(1,0))
+			for target in team.members:
+				if target.hp <= 0: continue
+				var offset: Vector2=(target.position-w.pos)/w.radius
+				if offset.length() < 1 and target.height < 38 and target.seat not in w.hit_seats:
+					if w.kind == "fog":
+						target.apply_effect("confused")
+						w.hit_seats.append(target.seat)
+					elif target.take_hit(w.pos - Vector2.RIGHT):
+						w.hit_seats.append(target.seat)
 			if w.left<=-float(w.active): w.node.queue_free();warnings.remove_at(i)
 
 func stage_hazard() -> void:
@@ -609,7 +628,8 @@ func boss_defeated() -> void:
 func show_boss_reward() -> void:
 	match stage_index:
 		0:
-			capabilities.review=true;player.shield=true
+			capabilities.review = true
+			for fighter in team.members: fighter.shield = true
 			show_cards(["unlock_review"],exit_stage)
 		1:
 			capabilities.triage=true;capabilities.change_stack=true
@@ -765,6 +785,7 @@ func _build_ui() -> void:
 	pause_menu = PauseMenu.create(self, ROUTE, resume, restart, leave)
 
 func _update_hud() -> void:
+	team.update_health()
 	var health := ""
 	for i in 3: health += "♥ " if i<player.hp else "· "
 	hud.text="THE CODERABBIT  "+health+"  SCORE %05d" % score
@@ -980,15 +1001,16 @@ func review_burst(pos: Vector2) -> void:
 		if is_instance_valid(enemy) and not enemy.dead and enemy.position.distance_to(pos)<245: enemy.stun(1.5 if not enemy.is_boss else .7)
 	toast("REVIEW BURST — nearby threats stunned",1.3)
 
-func create_zone(pos: Vector2) -> void:
+func create_zone(pos: Vector2, source: Node2D = null) -> void:
 	if zones.size()>=6: return
 	var sprite := Art.sprite("capabilities_fx","change_stack_zone",1.4,false)
 	sprite.position=pos
 	ground.add_child(sprite)
-	zones.append({"node":sprite,"pos":pos,"life":2.0,"hit_ids":[]})
+	zones.append({"node":sprite,"pos":pos,"life":2.0,"hit_ids":[],"source":source if source else player})
 
 func _tick_capabilities(dt: float) -> void:
-	if player.swing_left<=0 and player.combo_window<=0: hammer_target=null
+	for fighter in team.members:
+		if fighter.swing_left<=0 and fighter.combo_window<=0: fighter.hammer_target=null
 	triage_target=null
 	var highest := -INF
 	for enemy in enemies+bosses:
@@ -1008,7 +1030,7 @@ func _tick_capabilities(dt: float) -> void:
 			var offset: Vector2=(enemy.position-zone.pos)/Vector2(125,55)
 			if offset.length()<1 and id not in zone.hit_ids:
 				zone.hit_ids.append(id)
-				enemy.take_hit(2 if enemy==triage_target or enemy==hammer_target else 1,50,zone.pos,true)
+				enemy.take_hit(2 if enemy==triage_target or enemy==zone.source.hammer_target else 1,50,zone.pos,true)
 		if zone.life<=0: zone.node.queue_free();zones.remove_at(i)
 
 func show_cards(names: Array, callback: Callable) -> void:
@@ -1079,3 +1101,21 @@ func _layout_card() -> void:
 	var ratio := minf(size.x/1280.0,size.y/720.0)
 	card_host.scale=Vector2.ONE*ratio
 	card_host.position=(size-Vector2(1280,720)*ratio)*.5
+
+func _spawn_teammate(seat: int) -> CharacterBody2D:
+	var fighter := Player.new()
+	fighter.arena = self
+	fighter.shield = capabilities.review
+	fighter.position = clamp_ground(player.position + Vector2(40 * seat, -24 * seat))
+	actors.add_child(fighter)
+	return fighter
+
+func fighter_down(fighter: CharacterBody2D, source: Vector2) -> void:
+	var survivor := team.nearest(fighter.position)
+	if survivor.hp <= 0:
+		player = fighter
+		knockout(source)
+	else:
+		fighter.show_pose("hurt")
+		fighter.body.pause()
+		if player == fighter: player = survivor

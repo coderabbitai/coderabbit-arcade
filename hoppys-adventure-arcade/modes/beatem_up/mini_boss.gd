@@ -123,7 +123,7 @@ func _tick_intro() -> void:
 	if timer <= 0: _rest(0.0)
 
 func _tick_chase(dt: float) -> void:
-	var player: Node2D = arena.player
+	var player: Node2D = arena.team.nearest(position)
 	var side := -1.0 if player.position.x < position.x else 1.0
 	_face(player.position.x)
 	var goal := arena_point(player.position-Vector2(side*150,0))
@@ -148,10 +148,10 @@ func _tick_active(dt: float) -> void:
 		if timer <= 0: _land()
 		return
 	position = arena_point(position+Vector2(dash_direction*float(data.dash_speed)*dt,0))
-	var player: Node2D = arena.player
-	var offset: Vector2 = player.position-position
-	if absf(offset.x) < DASH_REACH and absf(offset.y) < DASH_DEPTH:
-		player.take_hit(position,"",DASH_FORCE)
+	for fighter in arena.team.members:
+		var offset: Vector2 = fighter.position-position
+		if fighter.hp>0 and absf(offset.x) < DASH_REACH and absf(offset.y) < DASH_DEPTH:
+			fighter.take_hit(position,"",DASH_FORCE)
 	var wall: float = arena.room_start()+(1160.0 if dash_direction > 0 else 120.0)
 	if timer <= 0 or absf(position.x-wall) < 1: _recover()
 
@@ -168,7 +168,7 @@ func telegraph() -> void:
 	move = "slam" if cycle%2 == 1 else "dash"
 	state = "tell"
 	timer = tell_time(move)
-	var player: Node2D = arena.player
+	var player: Node2D = arena.team.nearest(position)
 	_face(player.position.x)
 	body.position = Vector2.ZERO
 	if move == "slam":

@@ -60,12 +60,7 @@ func _physics_process(dt: float) -> void:
 			position = origin + Vector2(sin(phase) * 35, sin(phase * 2) * 10)
 			sprite.play("hover")
 	if hit_flash > 0: sprite.play("hurt")
-	if hurtbox.overlaps_body(player):
-		var top := position.y - (12 if kind == "security_drone" else 38)
-		if player.velocity.y > 120 and player.position.y < top:
-			take_hit()
-			player.velocity.y = -440
-		else: player.damage(position.x)
+	resolve_stomp_contacts(position.y - (12 if kind == "security_drone" else 38), true)
 	queue_redraw()
 
 func _draw() -> void:

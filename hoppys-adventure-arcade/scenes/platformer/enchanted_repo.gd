@@ -131,9 +131,9 @@ func _physics_process(dt: float) -> void:
 	# Traversal damage cannot intrude on the protected intro or cleared encounter.
 	if encounter=="approach":
 		for hazard in forest_hazards:
-			hazard.tick(dt,player)
+			hazard.tick(dt, team.members)
 			if finished: return
-		for branch in branches: branch.tick(dt,player)
+		for branch in branches: branch.tick(dt, team.members)
 	super._physics_process(dt)
 
 func _start_encounter() -> void:

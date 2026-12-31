@@ -41,16 +41,13 @@ func _physics_process(dt: float) -> void:
 			position.x = clampf(position.x + signf(distance)*90*dt, 4350,4820)
 		sprite.flip_h = distance > 0
 	elif current == "slam":
-		if absf(player.position.x-position.x) < 190 and player.position.y > position.y-45:
-			player.damage(position.x)
+		for target in targets():
+			if absf(target.position.x-position.x) < 190 and target.position.y > position.y-45:
+				target.damage(position.x)
 	elif current == "dash":
 		position.x = clampf(position.x + dash_direction*480*dt, 4320,4820)
-	if hurtbox.overlaps_body(player):
-		if player.velocity.y > 120 and player.position.y < position.y-85:
-			take_hit()
-			player.velocity.y = -440
-		elif current not in ["vulnerable", "overheat", "slam_stalled", "dash_brake", "cannon_recover", "reboot"]:
-			player.damage(position.x)
+	resolve_stomp_contacts(position.y - 85,
+		current not in ["vulnerable", "overheat", "slam_stalled", "dash_brake", "cannon_recover", "reboot"])
 	queue_redraw()
 
 func _enter_state(index: int) -> void:

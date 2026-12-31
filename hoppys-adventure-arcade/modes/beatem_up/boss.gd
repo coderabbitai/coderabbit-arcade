@@ -85,19 +85,19 @@ func begin_reposition() -> void:
 	state = "reposition"
 	timer = 1.25 if phase<3 else .95
 	body.play("idle")
-	var side := -1.0 if position.x>arena.player.position.x else 1.0
+	var side := -1.0 if position.x>arena.team.nearest(position).position.x else 1.0
 	if phase==1: side=-side # Pressure Hoppy without walking through them.
-	destination=arena_point(arena.player.position+Vector2(side*(170 if phase==1 else 250),-45 if cycle%2 else 45))
+	destination=arena_point(arena.team.nearest(position).position+Vector2(side*(170 if phase==1 else 250),-45 if cycle%2 else 45))
 
 func _tick_motion(dt: float) -> void:
 	motion_clock += dt
 	if state=="idle" or state=="reposition":
 		if state=="idle":
-			var side := 1.0 if position.x>=arena.player.position.x else -1.0
-			destination=arena_point(arena.player.position+Vector2(side*170,0))
+			var side := 1.0 if position.x>=arena.team.nearest(position).position.x else -1.0
+			destination=arena_point(arena.team.nearest(position).position+Vector2(side*170,0))
 		var previous := position
 		position=position.move_toward(destination,(145.0 if phase==1 else 370.0 if phase==2 else 460.0)*dt)
-		body.flip_h=arena.player.position.x>position.x
+		body.flip_h=arena.team.nearest(position).position.x>position.x
 		body.position.y=-absf(sin(motion_clock*11))*7 if position.distance_to(previous)>.1 else 0.0
 	elif state=="active" and leaping:
 		var t := clampf(1.0-(timer-dt)/travel_duration,0,1)
@@ -118,8 +118,8 @@ func telegraph() -> void:
 	state = "tell"
 	vulnerable = false
 	timer = .95 if phase < 3 else .75
-	aim = arena_point(arena.player.position)
-	body.flip_h=arena.player.position.x>position.x
+	aim = arena_point(arena.team.nearest(position).position)
+	body.flip_h=arena.team.nearest(position).position.x>position.x
 	body.position=Vector2.ZERO
 	if phase == 1:
 		move = "summon" if cycle%3==1 else "slam" if cycle%3==2 else "sweep"

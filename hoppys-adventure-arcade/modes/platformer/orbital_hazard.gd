@@ -18,16 +18,18 @@ func _ready() -> void:
 	add_child(area)
 
 ## The level calls this before the player tick; pause and retry share its clock ownership.
-func tick(dt: float, player: CharacterBody2D) -> void:
+func tick(dt: float, players: Array[CharacterBody2D]) -> void:
 	clock += dt
 	var phase := fmod(clock,5.2)
 	state = "off" if phase < 2.0 else ("warning" if phase < 2.9 else ("active" if phase < 4.5 else "cooldown"))
 	if kind == "laser":
 		sprite.play("laser_"+state)
-		if state=="active" and area.overlaps_body(player): player.damage(position.x)
+		for player in players:
+			if state=="active" and area.overlaps_body(player): player.damage(position.x)
 	else:
 		sprite.play("vent_active" if state=="active" else ("vent_warning" if state=="warning" else "vent_closed"))
-		if state=="active" and area.overlaps_body(player):
+		for player in players:
+			if state!="active" or not area.overlaps_body(player): continue
 			player.environmental_acceleration += Vector2(clampf(position.x-player.position.x,-100,100)*7,900)
 			if absf(player.position.x-position.x)<42 and player.position.y>580:
 				player.damage(position.x)

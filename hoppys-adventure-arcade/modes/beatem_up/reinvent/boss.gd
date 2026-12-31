@@ -79,7 +79,7 @@ func tick(dt: float) -> void:
 		if timer<=0:
 			state="chase";cooldown=.5
 	else:
-		var delta_to: Vector2=arena.player.position-position
+		var delta_to: Vector2=arena.team.nearest(position).position-position
 		facing=-1 if delta_to.x<0 else 1
 		var distance := 160.0 if kind in ["ai_slop","ten_thousand_line_pr"] else 230.0
 		if delta_to.length()>distance:
@@ -93,7 +93,7 @@ func pose(name: String) -> void:
 
 func choose_attack() -> void:
 	action_index+=1
-	aim=arena.player.position
+	aim=arena.team.nearest(position).position
 	state="tell"
 	match kind:
 		"ai_slop":
@@ -118,7 +118,7 @@ func choose_attack() -> void:
 				arena.spawn_enemy("security_gap_crawler",arena.clamp_ground(Vector2(arena.room_start()+1080,470)))
 			if phase==3:
 				vector.position=arena.clamp_ground(position+Vector2(-180,90 if position.y<550 else -90))
-				vector_aim=arena.player.position+Vector2(0,65 if arena.player.position.y<550 else -65)
+				vector_aim=arena.team.nearest(position).position+Vector2(0,65 if arena.team.nearest(position).position.y<550 else -65)
 				vector_body.play("dash_warning")
 	queue_redraw()
 
@@ -154,9 +154,10 @@ func release_attack() -> void:
 				vector_body.play("vector_attack")
 
 func contact(pos: Vector2) -> void:
-	var offset: Vector2=arena.player.position-pos
-	if absf(offset.x)<85 and absf(offset.y)<42:
-		arena.player.take_hit(pos,"strength_down" if kind=="ai_augmented_hacker" and phase>=2 else "",220)
+	for target in arena.team.members:
+		var offset: Vector2 = target.position - pos
+		if absf(offset.x) < 85 and absf(offset.y) < 42:
+			target.take_hit(pos,"strength_down" if kind=="ai_augmented_hacker" and phase>=2 else "",220)
 
 func take_hit(damage: float, _force: float, _from: Vector2, _finisher := false) -> bool:
 	if dead or shield_active or state=="transition": return false

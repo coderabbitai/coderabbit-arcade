@@ -28,7 +28,7 @@ func _show(clip: String) -> void:
 	visual.position = Vector2(0, -visual.texture.get_height()*visual.scale.y/2)
 	visual.flip_h = kind == "vine" and direction > 0
 
-func tick(dt: float, player: CharacterBody2D) -> void:
+func tick(dt: float, players: Array[CharacterBody2D]) -> void:
 	clock += dt
 	var phase := fmod(clock,4.9)
 	state = "idle" if phase < 2.0 else ("warning" if phase < 2.9 else ("active" if phase < 3.35 else "recover"))
@@ -38,7 +38,8 @@ func tick(dt: float, player: CharacterBody2D) -> void:
 	else:
 		clip = {"idle":"vine_idle","warning":"vine_warning","active":"vine_whip","recover":"vine_idle"}[state]
 	_show(clip)
-	if state == "active" and area.overlaps_body(player): player.damage(position.x)
+	for player in players:
+		if state == "active" and area.overlaps_body(player): player.damage(position.x)
 	queue_redraw()
 
 func _draw() -> void:

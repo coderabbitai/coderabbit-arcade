@@ -259,7 +259,7 @@ func close() -> void:
 		var router := tree.root.get_node_or_null(^"AppRouter")
 		var leaving: bool = router != null and router.busy
 		var self_paused: bool = scene != null and scene.has_method("is_player_paused") and scene.is_player_paused()
-		if tree.current_scene == scene and not leaving and not self_paused:
+		if tree.current_scene == scene and not leaving and not self_paused and not tree.root.get_node("LocalParty").hold_for_reconnect():
 			tree.paused = false
 	elif is_instance_valid(return_focus) and return_focus.is_visible_in_tree():
 		return_focus.grab_focus()

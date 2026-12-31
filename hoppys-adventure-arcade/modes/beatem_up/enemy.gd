@@ -64,7 +64,7 @@ func tick(dt: float) -> void:
 			state = "chase"
 			cooldown = .55
 		return
-	var delta_to: Vector2 = arena.player.position-position
+	var delta_to: Vector2 = arena.team.nearest(position).position-position
 	if state == "tell":
 		body.modulate = Color(1.25,1.05,.65)
 		if timer <= 0: release_attack()
@@ -73,8 +73,10 @@ func tick(dt: float) -> void:
 			velocity = aim * (480 if kind == "force_push_bandit" else 330)
 			move_and_slide()
 			position = arena.clamp_ground(position)
-		if delta_to.x*facing >= -20 and absf(delta_to.x) < 90 and absf(delta_to.y) < 40:
-			arena.player.take_hit(position,"strength_down" if kind=="stale_branch_zombie" else "",290 if kind=="force_push_bandit" else 170)
+		for target in arena.team.members:
+			var offset: Vector2 = delta_to if arena.team.members.size() == 1 else target.position-position
+			if target.hp>0 and offset.x*facing >= -20 and absf(offset.x) < 90 and absf(offset.y) < 40:
+				target.take_hit(position,"strength_down" if kind=="stale_branch_zombie" else "",290 if kind=="force_push_bandit" else 170)
 		if timer <= 0:
 			state = "recover"
 			timer = .6
@@ -91,10 +93,10 @@ func tick(dt: float) -> void:
 		if cooldown <= 0 and absf(delta_to.x) < reach and absf(delta_to.y) < (100 if ranged else 43):
 			state = "tell"
 			timer = data.tell
-			aim = arena.player.position
+			aim = arena.team.nearest(position).position
 			pose(data.warning)
 		else:
-			var target: Vector2 = arena.player.position
+			var target: Vector2 = arena.team.nearest(position).position
 			if ranged: target.x -= facing*260
 			if kind=="cve_crawler" and absf(delta_to.x)>150: target.y += 65 if get_index()%2==0 else -65
 			var move := (target-position).normalized() if target.distance_to(position)>20 else Vector2.ZERO

@@ -35,12 +35,14 @@ var weapon := ""
 var durability := 0
 var combo := 0
 var combo_window := 0.0
+var hammer_target: Node2D
 var swing_left := 0.0
 var swing_duration := .3
 var swing_fired := false
 var queued := false
 var attack_weapon := ""
 var swing_serial := 0
+var last_swing_processed := -1
 var knock := Vector2.ZERO
 var controlled := true
 var review_charge := 0.0
@@ -52,6 +54,9 @@ var pose_dt := 0.0
 var pose_move := Vector2.ZERO
 ## Drawn unarmed with no carry (knockout.gd sets it while he is airborne); the weapon is kept.
 var stowed := false
+
+var seat := 0
+var controls := preload("res://app/seat_input.gd").new()
 
 func _ready() -> void:
 	collision_layer = 0
@@ -73,7 +78,7 @@ func _physics_process(dt: float) -> void:
 
 func tick(dt: float) -> void:
 	review_cooldown = maxf(0,review_cooldown-dt)
-	if controlled and Input.is_action_pressed("review_burst") and arena.capabilities.review and hp>0 and stagger<=0:
+	if controlled and controls.held(&"review_burst") and arena.capabilities.review and hp>0 and stagger<=0:
 		review_charge += dt
 		if review_charge >= .45 and review_cooldown <= 0: activate_review()
 	else: review_charge = 0.0
@@ -90,14 +95,14 @@ func tick(dt: float) -> void:
 	if hp <= 0: return
 	var movement := Vector2.ZERO
 	if controlled and input_lock <= 0 and stagger <= 0:
-		movement = Input.get_vector("move_left","move_right","move_up","move_down")
+		movement = controls.movement()
 		if effects.has("confused"): movement = -movement
 		if absf(movement.x) > .15: steer = signf(movement.x)
 		if steer != 0 and swing_left <= 0: facing = steer
-		if Input.is_action_just_pressed("brawl_jump"): jump()
-		if Input.is_action_just_pressed("brawl_attack"): request_attack()
-		if Input.is_action_just_pressed("brawl_pickup") and swing_left <= 0 and height < 20:
-			arena.pickup_weapon()
+		if controls.pressed(&"brawl_jump"): jump()
+		if controls.pressed(&"brawl_attack"): request_attack()
+		if controls.pressed(&"brawl_pickup") and swing_left <= 0 and height < 20:
+			arena.pickup_weapon(self)
 	if swing_left > 0:
 		swing_left -= dt
 		if not swing_fired and swing_left <= swing_duration * .56:
@@ -252,6 +257,7 @@ func attack_pose() -> String:
 func start_attack() -> void:
 	# Each swing starts facing the way the stick last asked, so a buffered step can turn.
 	if steer != 0: facing = steer
+	if combo_window <= 0: hammer_target = null
 	combo = combo%3+1 if combo_window > 0 else 1
 	attack_weapon = weapon
 	visual_weapon = weapon
@@ -310,5 +316,5 @@ func take_hit(source: Vector2, status := "", force := 180.0) -> bool:
 	arena.shake = 8
 	if hp <= 0:
 		body.position.x=0
-		arena.knockout(source)
+		arena.fighter_down(self, source)
 	return true
