@@ -1,5 +1,5 @@
 # Default reviewers for everything. Swap for a dedicated team (e.g. @coderabbitai/arcade-maintainers) once one exists.
-*                                   @juanpflores @CR-Trey
+*                                   @juanpflores @CR-Trey @esthor
 
 # Asset and license changes need an explicit maintainer check against ASSETS_LICENSES.md.
 /hoppys-adventure-arcade/Assets/    @juanpflores @CR-Trey
