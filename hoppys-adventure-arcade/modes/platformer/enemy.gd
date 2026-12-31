@@ -63,6 +63,20 @@ func targets() -> Array[CharacterBody2D]:
 	for actor in team.members:
 		if actor.hp > 0: living.append(actor)
 	return living
+
+func resolve_stomp_contacts(top: float, touch_hurts: bool) -> void:
+	var touching: Array[CharacterBody2D] = []
+	for target in targets():
+		if not hurtbox.overlaps_body(target): continue
+		if target.velocity.y > 120 and target.position.y < top:
+			take_hit()
+			target.velocity.y = -440
+			if dead: return
+		elif touch_hurts:
+			touching.append(target)
+	for target in touching:
+		target.damage(position.x)
+
 func take_hit() -> void:
 	if dead or hit_flash > 0:
 		return

@@ -46,15 +46,8 @@ func _physics_process(dt: float) -> void:
 				target.damage(position.x)
 	elif current == "dash":
 		position.x = clampf(position.x + dash_direction*480*dt, 4320,4820)
-	for target in targets():
-		if not hurtbox.overlaps_body(target): continue
-		if target.velocity.y > 120 and target.position.y < position.y-85:
-			take_hit()
-			target.velocity.y = -440
-			# A defeated boss hurts no one else this frame.
-			if dead: break
-		elif current not in ["vulnerable", "overheat", "slam_stalled", "dash_brake", "cannon_recover", "reboot"]:
-			target.damage(position.x)
+	resolve_stomp_contacts(position.y - 85,
+		current not in ["vulnerable", "overheat", "slam_stalled", "dash_brake", "cannon_recover", "reboot"])
 	queue_redraw()
 
 func _enter_state(index: int) -> void:
